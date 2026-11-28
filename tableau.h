@@ -9,10 +9,12 @@ typedef struct TabEtu {
     int capacite;
 
 }TabEtu;
+
 void vider(); // c'est juste pour vider le buffer si l'utilisateur a commis une erreur et pas affecter les prochaine fonction
 int InitTab(TabEtu *T, int capacite);
 void AjoutTab(TabEtu *T);
-etudiant RechTab(TabEtu *T, float moy);
+int Dichotomie(TabEtu *T, float moy, int* Debut, int* Fin);
+void RechTab(TabEtu *T);
 void SuppTab(TabEtu *T, char s[]);
 void AfchTabUp(TabEtu *T);
 void TopkTab(TabEtu *T);

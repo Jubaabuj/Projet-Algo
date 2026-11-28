@@ -2,6 +2,8 @@
 #include<string.h>
 #include<stdlib.h>
 #include<time.h>
+#include<math.h>
+
 #include"etudiant.h"
 
 
@@ -9,8 +11,9 @@ float moyenne_etudiant(etudiant * e){
     float S=0;
     for(int i=0;i<5; i++){
         S=S+e->notes[i];
-    } 
-    return S/5.0;
+    }
+    float m = S/5.0;
+    return lroundf(m * 100) / 100.0; 
 }
 
 void afficher_etudiant(etudiant *e){
@@ -23,7 +26,7 @@ void afficher_etudiant(etudiant *e){
     else {
         printf("sexe de l'etudiant : Femme \n");
     }
-    printf("moyenne de l'etudiant : %f \n", moyenne_etudiant(e));
+    printf("moyenne de l'etudiant : %.2f \n", moyenne_etudiant(e));
 }
 
 Sexe saisir_sexe(){

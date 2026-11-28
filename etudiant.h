@@ -12,7 +12,7 @@ typedef struct etudiant{
     char prenom[50];
     int age;
     Sexe sexe;
-    int notes[5];
+    float notes[5];
 } etudiant;
 
 

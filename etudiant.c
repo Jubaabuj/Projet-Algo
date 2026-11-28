@@ -64,7 +64,8 @@ etudiant * generer_etudiant(){
         e->sexe=F;
     }
     for(int i=0; i<5; i++){
-        e->notes[i]=rand()%21;
+        int tmp=rand()%81;
+        e->notes[i]=tmp/4.0;
     }
     return e;
 }  

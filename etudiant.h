@@ -16,9 +16,9 @@ typedef struct etudiant{
 } etudiant;
 
 
-float moyenne_etudiant(etudiant e);
-void afficher_etudiant(etudiant e);
+float moyenne_etudiant(etudiant *e);
+void afficher_etudiant(etudiant *e);
 Sexe saisir_sexe();
 void generernom(char mot[]);
-etudiant generer_etudiant();
+etudiant* generer_etudiant();
  #endif

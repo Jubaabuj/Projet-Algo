@@ -7,7 +7,7 @@
 
 
 
-liste * creeNoeud(etudiant e){
+liste * creeNoeud(etudiant *e){
     liste * l= malloc(sizeof(liste));
     if(l==NULL){
         return NULL;
@@ -18,7 +18,7 @@ liste * creeNoeud(etudiant e){
 }
 // O(1)
 
-liste * ajouter_liste(liste * l, etudiant e){
+liste * ajouter_liste(liste * l, etudiant *e){
     liste * new = creeNoeud(e);
     if(new==NULL){
         return l;
@@ -81,6 +81,7 @@ liste * supprimer_etudiant(liste *l, float val){
     }
     if(moyenne_etudiant(l->e)==val){
         liste * nv = l->suivant;
+        free(l->e);
         free (l);
         return nv;
         
@@ -94,6 +95,7 @@ liste * supprimer_etudiant(liste *l, float val){
    }
    liste * tmp2 = tmp->suivant;
    tmp->suivant=tmp2->suivant;
+   free(tmp2->e);
    free(tmp2);
    return l;
 }
@@ -108,7 +110,7 @@ void trier_liste(liste *l){
         return;
     }
     liste * ltmp;
-    etudiant tmp;
+    etudiant * tmp;
     int i=1;
     while(i!=0){
         ltmp=l;
@@ -150,7 +152,7 @@ void trier_liste_decroissant(liste *l){
         return;
     }
     liste * ltmp;
-    etudiant tmp;
+    etudiant *tmp;
     int i=1;
     while(i!=0){
         ltmp=l;
@@ -194,6 +196,7 @@ void detruire_liste(liste **l){
     liste * tmp;
     while(*l!=NULL){
         tmp =(*l) ->suivant;
+        free((*l)->e);
         free(*l);
         *l=tmp;
     }

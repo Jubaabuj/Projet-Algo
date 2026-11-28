@@ -3,8 +3,14 @@
 
 #include "tableau.h"
 
+void vider() {
+    int c;
+    while ((c = getchar()) != '\n')
+        if (c == EOF) exit(EXIT_FAILURE);
+}
+
 int InitTab(TabEtu *T, int capacite) {
-    T->E = malloc(capacite*sizeof(T->E));
+    T->E = malloc(capacite*sizeof*T->E);
     if(T->E == NULL) {
         printf("Erreur : Allocation de memoire impossible");
         return 0;
@@ -13,39 +19,50 @@ int InitTab(TabEtu *T, int capacite) {
     T->capacite = capacite;
     return 1;
 }
-void AjoutTab(TabEtu *T, int taille) {
+void AjoutTab(TabEtu *T) {
     
     etudiant e;
     printf("Fournir les informations suivantes : \n");
     printf("-Nom : ");
     scanf(" %49[^\n]",e.nom);
+    vider();
     printf("-Prenom : ");
     scanf(" %49[^\n]",e.prenom);
-    printf("-Age : ");
-    scanf("%d",&e.age);
-    int i = 0;
-    do{
-        i++;
-        if(i > 1) printf("Saisie invalide!");
-        printf("-Sexe (M/F): ");
-        scanf(" %c",&e.sexe);
-    }while(e.sexe != M && e.sexe != F);
-    for( i = 0; i < 5; i++){
-        printf("--Note %d : ", i + 1);
-        scanf("%f",&e.notes[i]);
+    vider();
+    int ok;
+    do {
+        printf("-Age : ");
+        ok = scanf("%d", &e.age) == 1 && e.age > 0;
+        if (!ok)
+            printf("Age invalide !\n");
+        vider();
+    } while (!ok);
+    char s;
+    do {
+        printf("-Sexe (M/F) : ");
+        ok = scanf(" %c", &s) == 1 && (s == M || s == F);
+        if (!ok) printf("Sexe invalide !\n");
+            vider();
+    } while (!ok);
+    e.sexe = (Sexe)s;
+    for (int i = 0; i < 5; i++) {
+        float x;
+        do {
+            printf("--Note %d : ", i + 1);
+            ok = scanf("%f", &x) == 1 && x >= 0 && x <= 20;
+            if (!ok) printf("Note invalide !\n");
+            vider();
+        } while (!ok);
+        e.notes[i] = x;
     }
-    
-    taille++;
-    for(i = 1; i < taille; i++) {
-        etudiant tmp = T->E[i];
-        int j = i - 1;
-        while(j >= 0 && moyenne_etudiant(&tmp) < moyenne_etudiant(&T->E[j]) ) {
-            T[j+1] = T[j];
-            j--;
-        }
-         T->E[j+1] = tmp ;
 
+    int j = T->taille - 1;
+    while (j >= 0 && moyenne_etudiant(&e) < moyenne_etudiant(&T->E[j])) {
+        T->E[j + 1] = T->E[j];
+        j--;
     }
+    T->E[j + 1] = e;
+    T->taille++;
 }
 
 

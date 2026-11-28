@@ -39,7 +39,7 @@ void AjoutTab(TabEtu *T, int taille) {
     for(i = 1; i < taille; i++) {
         etudiant tmp = T->E[i];
         int j = i - 1;
-        while(j >= 0 && moyenne_etudiant(tmp) < moyenne_etudiant(T->E[j]) ) {
+        while(j >= 0 && moyenne_etudiant(&tmp) < moyenne_etudiant(&T->E[j]) ) {
             T[j+1] = T[j];
             j--;
         }

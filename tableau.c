@@ -158,5 +158,20 @@ void TopkTab(TabEtu *T) {
         afficher_etudiant(&T->E[i]);
         printf("\n");
     }
+}
 
+void AleaTaB(TabEtu *T) {
+    int n;
+    printf("Donner le nombre d'etudiant a generer : ");
+    int ok;
+        do {
+            ok = scanf("%d", &n) == 1;
+            if(!ok) printf("Numero invalide !\n");
+            vider();
+        }while(!ok);
+    T->capacite = n;
+    T->taille = n;
+    for(int i = 0 ; i < n ; i++) {
+        T->E[i] = *generer_etudiant();
+    }
 }

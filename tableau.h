@@ -18,6 +18,6 @@ void RechTab(TabEtu *T);
 void SuppTab(TabEtu *T);
 void AfchTabUp(TabEtu *T);
 void TopkTab(TabEtu *T);
-void AleaTaB();
+void AleaTaB(TabEtu *T);
 
 #endif

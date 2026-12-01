@@ -15,7 +15,7 @@ int InitTab(TabEtu *T, int capacite);
 void AjoutTab(TabEtu *T);
 int Dichotomie(TabEtu *T, float moy, int* Debut, int* Fin);
 void RechTab(TabEtu *T);
-void SuppTab(TabEtu *T, char s[]);
+void SuppTab(TabEtu *T);
 void AfchTabUp(TabEtu *T);
 void TopkTab(TabEtu *T);
 void AleaTaB();

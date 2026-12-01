@@ -65,24 +65,25 @@ void AjoutTab(TabEtu *T) {
 }
 int Dichotomie(TabEtu *T, float moy, int *DebutMoy, int *FinMoy) {
     etudiant *Tab = T->E;
-    int debut = 0,i = 0;
+    int debut = 0;
     int fin = T->taille - 1;
     while(debut <= fin) {
         int milieu = (debut + fin) / 2;
         if(moy == moyenne_etudiant(&Tab[milieu])) {
-            while(moyenne_etudiant(&Tab[milieu + i]) == moy) 
+            int i = milieu;
+            while(i + 1 < T->taille && moyenne_etudiant(&Tab[milieu + i]) == moy) 
                 i++;
-            *FinMoy = milieu + i - 1;
-            i = 0; 
-            while(moyenne_etudiant(&Tab[milieu - i]) == moy) 
-                i++;
-            *DebutMoy = milieu - i + 1;
+            *FinMoy = i;
+            i = milieu; 
+            while(i - 1 < T->taille && moyenne_etudiant(&Tab[milieu - i]) == moy) 
+                i--;
+            *DebutMoy = i;
             return milieu;
         }
         if(moy < moyenne_etudiant(&Tab[milieu])) 
-            debut = milieu + 1;
-        else 
             fin = milieu - 1;
+        else 
+            debut = milieu + 1; 
     }
     return -1;
 }
@@ -106,3 +107,56 @@ void RechTab(TabEtu *T) {
     } else printf("Aucun etudiant trouver. \n");
 }
 
+void SuppTab(TabEtu *T) {
+    
+    float moyenne;
+    int debut,fin, compteur = 0;
+    printf("\nDonner la moyenne de l'etudiant a supprimer : ");
+    int ok;
+    do{
+        ok = scanf("%f", &moyenne) == 1 && moyenne >= 0 && 20 >= moyenne ;
+        if(!ok) printf("Moyenne invalide ! : ");
+        vider();
+    }while(!ok);
+    if(Dichotomie(T,moyenne,&debut,&fin) != -1) {
+        int cible,j = 0;
+        printf("Etudiant trouver : \n");
+        for(int i = debut ; i <= fin ; i++) {
+            printf("--Etudiant %d--\n", j + 1);
+            afficher_etudiant(&T->E[i]);
+            compteur++;
+            j++;
+        }
+        int ok;
+        do {
+            printf("Donnez le numero de l'etudiant concerner : ");
+            ok = scanf("%d", &cible) == 1 && 1 <= cible && cible <= compteur;
+            if(!ok) printf("Numero invalide !\n");
+            vider();
+        }while(!ok);
+        for(int i = debut + cible - 1 ; i < T->taille - 1; i++) {
+            T->E[i] = T->E[i + 1];
+        }
+        T->taille--;
+    } else {
+        printf("Aucun etudiant trouver.\n");
+    } 
+}
+
+void AfchTabUp(TabEtu *T) {
+    printf("\nAffichage des etudiant avec moyenne croissante : \n");
+    for(int i = 0; i < T->taille; i++) {
+        afficher_etudiant(&T->E[i]);
+        printf("\n");
+    }
+}
+void TopkTab(TabEtu *T) {
+    int k;
+    printf("Afficher les meilleur jusqu'a quelle classement ? : ");
+    scanf("%d", &k);
+    for(int i = T->taille - 1; k-1 < i; i--) {
+        afficher_etudiant(&T->E[i]);
+        printf("\n");
+    }
+
+}

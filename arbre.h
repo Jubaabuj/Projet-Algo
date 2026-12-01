@@ -3,7 +3,7 @@
 
 #include "etudiant.h"
 
- //Arbre binaire de recherche (ABR) indexé sur la moyenne générale.
+ // (ABR) indexé sur la moyenne générale.
 // Clé = somme des 5 notes (entier) = 5 x moyenne. Comparaison exacte,
  //Moyennes identiques : les doublons vont dans le sous-arbre DROIT.
     //Invariant : gauche < cle <= droit.
@@ -25,21 +25,20 @@ typedef struct NoeudABR {
 NoeudABR *inserer_abr(NoeudABR *a, etudiant e);
 
 
-int  rechercher_abr(NoeudABR *a, float moyenne);//izmer at3elegh booleen 1,0
+int  rechercher_abr(NoeudABR *a, float moyenne);// booleen 1,0
 
 // Nombre d'étudiants ayant exactement cette moyenne.
 int  compter_abr(NoeudABR *a, float moyenne);
 
-//Supprime UN étudiant ayant cette moyenne (feuille, un fils, deux fils).
- //supprime vaut 1 si un étudiant a ete  supprime, 0 sinon (peut être NULL).
+// Affiche les k meilleurs étudiants (parcours décroissant qui s'arrête après k)
+void topk_abr(NoeudABR *a, int k);
 
 NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime);
 
 // moyenne croissante (parcours infixe)
 void afficher_croissant_abr(NoeudABR *a);
 
-// Copie tous les étudiants par moyenne croissante dans tab (taille >= taille_abr(a)).
- // Retourne le nombre copie. Utile pour les mesures (pas pour afiicher ).
+ //
 int  parcours_croissant_abr(NoeudABR *a, etudiant *tab);
 
 

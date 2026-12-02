@@ -31,9 +31,9 @@ void afficher_etudiant(etudiant *e){
 
 Sexe saisir_sexe(){
     char c;
-    printf("\n sexe de l'etudiant (H/F) :");
+    printf("\n sexe de l'etudiant (M/F) :");
     scanf(" %c", &c);
-    if(c=='H'){
+    if(c=='M'){
         return M;
     }
     else if (c=='F'){
@@ -55,7 +55,6 @@ etudiant * generer_etudiant(){
     if(e==NULL){
         return NULL;
     }
-    Sexe sexe;
     generernom(e->nom);
     generernom(e->prenom);
     e->age =rand()%20 +18;

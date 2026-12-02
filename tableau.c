@@ -9,6 +9,7 @@ void vider() {
         if (c == EOF) exit(EXIT_FAILURE);
 }
 int InitTab(TabEtu *T, int capacite) {
+    if (capacite < 1) capacite = 1;
     T->E = malloc(capacite*sizeof*T->E);
     if(T->E == NULL) {
         printf("Erreur : Allocation de memoire impossible");
@@ -16,6 +17,24 @@ int InitTab(TabEtu *T, int capacite) {
     }
     T->taille = 0;
     T->capacite = capacite;
+    return 1;
+}
+
+int InserTab(TabEtu *T, etudiant e) {
+    if (T->taille == T->capacite) {
+        int n = T->capacite > 0 ? T->capacite * 2 : 1;
+        etudiant *tmp = realloc(T->E, n * sizeof *tmp);
+        if (tmp == NULL) return 0;
+        T->E = tmp;
+        T->capacite = n;
+    }
+    int j = T->taille - 1;
+    while (j >= 0 && moyenne_etudiant(&e) < moyenne_etudiant(&T->E[j])) {
+        T->E[j + 1] = T->E[j];
+        j--;
+    }
+    T->E[j + 1] = e;
+    T->taille++;
     return 1;
 }
 void AjoutTab(TabEtu *T) {
@@ -55,13 +74,7 @@ void AjoutTab(TabEtu *T) {
         e.notes[i] = x;
     }
 
-    int j = T->taille - 1;
-    while (j >= 0 && moyenne_etudiant(&e) < moyenne_etudiant(&T->E[j])) {
-        T->E[j + 1] = T->E[j];
-        j--;
-    }
-    T->E[j + 1] = e;
-    T->taille++;
+    if (!InserTab(T, e)) printf("Ajout impossible.\n");
 }
 int Dichotomie(TabEtu *T, float moy, int *DebutMoy, int *FinMoy) {
     etudiant *Tab = T->E;
@@ -71,11 +84,11 @@ int Dichotomie(TabEtu *T, float moy, int *DebutMoy, int *FinMoy) {
         int milieu = (debut + fin) / 2;
         if(moy == moyenne_etudiant(&Tab[milieu])) {
             int i = milieu;
-            while(i + 1 < T->taille && moyenne_etudiant(&Tab[milieu + i]) == moy) 
+            while(i + 1 < T->taille && moyenne_etudiant(&Tab[i + 1]) == moy) 
                 i++;
             *FinMoy = i;
             i = milieu; 
-            while(i - 1 < T->taille && moyenne_etudiant(&Tab[milieu - i]) == moy) 
+            while(i - 1 < T->taille && moyenne_etudiant(&Tab[i - 1]) == moy) 
                 i--;
             *DebutMoy = i;
             return milieu;
@@ -151,10 +164,16 @@ void AfchTabUp(TabEtu *T) {
     }
 }
 void TopkTab(TabEtu *T) {
-    int k;
-    printf("Afficher les meilleur jusqu'a quelle classement ? : ");
-    scanf("%d", &k);
-    for(int i = T->taille - 1; k-1 < i; i--) {
+    int k,ok;
+     do {
+        printf("Combien de meilleurs etudiants afficher ? : ");
+        ok = scanf("%d", &k) == 1 && k > 0;
+        if (!ok) printf("Nombre invalide !\n");
+        vider();
+    } while (!ok);
+    if (k > T->taille) k = T->taille;
+    for(int i = T->taille - 1; i >= T->taille - k; i--) {
+        printf("--Rang %d--\n", T->taille - i);
         afficher_etudiant(&T->E[i]);
         printf("\n");
     }
@@ -165,13 +184,23 @@ void AleaTaB(TabEtu *T) {
     printf("Donner le nombre d'etudiant a generer : ");
     int ok;
         do {
-            ok = scanf("%d", &n) == 1;
+            ok = scanf("%d", &n) == 1 && n > 0;
             if(!ok) printf("Numero invalide !\n");
             vider();
         }while(!ok);
     T->capacite = n;
     T->taille = n;
     for(int i = 0 ; i < n ; i++) {
-        T->E[i] = *generer_etudiant();
+        etudiant *tmp = generer_etudiant();
+        if(tmp == NULL || !InserTab(T, *tmp)) {
+            free(tmp);
+            break;
+        }
+        free(tmp);
     }
 }
+void LibTab(TabEtu *T) {
+    free(T->E); 
+    T->E = NULL;
+    T->taille = T->capacite = 0; 
+} 

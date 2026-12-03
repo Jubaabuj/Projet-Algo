@@ -3,10 +3,6 @@
 #include"arbre.h"
 
 
-int moyenne_vers_cle(float moyenne)
-{
-    return (int)(moyenne * 5.0f + 0.5f);
-}
 
 
  NoeudABR *nouveau_noeud(etudiant e)
@@ -17,7 +13,7 @@ int moyenne_vers_cle(float moyenne)
         
     }
     n->e = e;
-    n->cle = moyenne_etudiant(e);
+    n->cle = moyenne_etudiant(&e);
     n->gauche = NULL;
     n->droit = NULL;
     return n;

@@ -218,3 +218,5 @@ NoeudABR *construire_abr_equilibre(etudiant *tab, int n)
 {
     return equilibre_rec(NULL, tab, 0, n - 1);
 }
+
+

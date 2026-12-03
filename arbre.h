@@ -16,7 +16,7 @@
 
 typedef struct NoeudABR {
     etudiant e;
-    int cle;                    //sommes des notes 
+    float  cle;                    //sommes des notes 
     struct NoeudABR *gauche;
     struct NoeudABR *droit;
 } NoeudABR;

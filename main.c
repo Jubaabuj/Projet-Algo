@@ -1,7 +1,6 @@
-#include<stdio.h>
+#include "menu.h"
 
-
-int main(){
-
- return 0;
+int main(void) {
+    lancer_menu();
+    return 0;
 }

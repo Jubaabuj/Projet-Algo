@@ -1,6 +1,7 @@
 
 #ifndef ETUDIANT_H
 #define ETUDIANT_H
+#include <math.h>
 
 typedef enum{
     M='M',

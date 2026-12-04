@@ -88,7 +88,7 @@ int Dichotomie(TabEtu *T, float moy, int *DebutMoy, int *FinMoy) {
                 i++;
             *FinMoy = i;
             i = milieu; 
-            while(i - 1 < T->taille && moyenne_etudiant(&Tab[i - 1]) == moy) 
+            while(i - 1 >= 0 && moyenne_etudiant(&Tab[i - 1]) == moy) 
                 i--;
             *DebutMoy = i;
             return milieu;

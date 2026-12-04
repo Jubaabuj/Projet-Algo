@@ -1,4 +1,12 @@
 *.exe
 *.o
+*.d
+main
 testTableau.c
 .vscode/
+
+# Fichiers generes par l'option "Comparer les approches"
+mesures.dat
+mesures.gp
+comparaison.png
+comparaison.svg

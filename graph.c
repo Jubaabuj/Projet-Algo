@@ -11,6 +11,12 @@
 
 #define NB_STRUCTURES 3
 
+#define FICHIER_DONNEES "mesures.dat"
+#define FICHIER_SCRIPT  "mesures.gp"
+#define FICHIER_IMAGE   "comparaison.png"
+
+static const char *NOMS_STRUCTURES[NB_STRUCTURES] = {"Liste", "Tableau", "Arbre"};
+
 /* Resultats mesures pour une structure. */
 typedef struct {
     double insertion;   /* ms */
@@ -32,6 +38,8 @@ static Mesures mesurer_tableau(etudiant *jeu, const int *ordre, int n);
 static Mesures mesurer_arbre(etudiant *jeu, const int *ordre, int n);
 static void afficher_barres(const char *titre, const char *unite,
                             const double valeurs[NB_STRUCTURES]);
+static int ecrire_fichiers_gnuplot(int n, const Mesures *ml,
+                                   const Mesures *mt, const Mesures *ma);
 
 /* Genere n etudiants aleatoires dans un tableau (meme jeu pour les 3 structures). */
 static etudiant *generer_jeu(int n) {
@@ -291,7 +299,6 @@ static Mesures mesurer_arbre(etudiant *jeu, const int *ordre, int n) {
 /* Affiche un graphe en barres horizontales pour les trois structures. */
 static void afficher_barres(const char *titre, const char *unite,
                             const double valeurs[NB_STRUCTURES]) {
-    static const char *noms[NB_STRUCTURES] = {"Liste", "Tableau", "Arbre"};
     double max = 0.0;
     int i;
     int j;
@@ -317,7 +324,7 @@ static void afficher_barres(const char *titre, const char *unite,
             largeur = 40;
         }
 
-        printf(" %-8s | ", noms[i]);
+        printf(" %-8s | ", NOMS_STRUCTURES[i]);
         for (j = 0; j < largeur; j++) {
             putchar('#');
         }
@@ -327,6 +334,74 @@ static void afficher_barres(const char *titre, const char *unite,
         printf(" %10.3f %s\n", valeurs[i], unite);
     }
     printf("------------------------------------------------------------\n");
+}
+
+/* Ecrit les mesures dans un fichier de donnees lisible par gnuplot. */
+static int ecrire_donnees(int n, const Mesures *ml, const Mesures *mt,
+                          const Mesures *ma) {
+    const Mesures *mesures[NB_STRUCTURES] = {ml, mt, ma};
+    FILE *f = fopen(FICHIER_DONNEES, "w");
+    int i;
+
+    if (f == NULL) {
+        return 0;
+    }
+    fprintf(f, "# Comparaison des structures pour %d etudiants\n", n);
+    fprintf(f, "# structure insertion_ms recherche_ms suppression_ms memoire_ko\n");
+    for (i = 0; i < NB_STRUCTURES; i++) {
+        fprintf(f, "%-8s %.6f %.6f %.6f %.3f\n",
+                NOMS_STRUCTURES[i],
+                mesures[i]->insertion,
+                mesures[i]->recherche,
+                mesures[i]->suppression,
+                mesures[i]->memoire);
+    }
+    return fclose(f) == 0;
+}
+
+/* Ecrit le script gnuplot : multiplot 2x2 avec une sortie PNG. */
+static int ecrire_script(int n) {
+    static const char *titres[4] = {
+        "Insertion (ms)", "Recherche (ms)",
+        "Suppression (ms)", "Memoire (Ko)"
+    };
+    static const int colonnes[4] = {2, 3, 4, 5};
+    static const char *couleurs[4] = {
+        "#4e79a7", "#f28e2b", "#59a14f", "#e15759"
+    };
+    FILE *f = fopen(FICHIER_SCRIPT, "w");
+    int i;
+
+    if (f == NULL) {
+        return 0;
+    }
+    fprintf(f, "# Script genere par l'application - comparaison des structures\n");
+    fprintf(f, "set terminal pngcairo size 1200,900 enhanced\n");
+    fprintf(f, "set output '%s'\n", FICHIER_IMAGE);
+    fprintf(f, "set datafile separator whitespace\n");
+    fprintf(f, "set boxwidth 0.6\n");
+    fprintf(f, "set style fill solid 0.75\n");
+    fprintf(f, "set key off\n");
+    fprintf(f, "set grid ytics\n");
+    fprintf(f, "set yrange [0:*]\n");
+    fprintf(f, "set xtics rotate by -20\n");
+    fprintf(f, "set multiplot layout 2,2 title 'Comparaison des approches (n = %d)' font ',15'\n", n);
+    for (i = 0; i < 4; i++) {
+        fprintf(f, "set title '%s'\n", titres[i]);
+        fprintf(f, "plot '%s' using %d:xticlabels(1) with boxes lc rgb '%s'\n",
+                FICHIER_DONNEES, colonnes[i], couleurs[i]);
+    }
+    fprintf(f, "unset multiplot\n");
+    return fclose(f) == 0;
+}
+
+/* Ecrit le fichier de donnees puis le script gnuplot. */
+static int ecrire_fichiers_gnuplot(int n, const Mesures *ml,
+                                   const Mesures *mt, const Mesures *ma) {
+    if (!ecrire_donnees(n, ml, mt, ma)) {
+        return 0;
+    }
+    return ecrire_script(n);
 }
 
 void afficher_graphes(int n) {
@@ -384,6 +459,17 @@ void afficher_graphes(int n) {
     valeurs[1] = mt.memoire;
     valeurs[2] = ma.memoire;
     afficher_barres("Memoire utilisee (theorique)", "Ko", valeurs);
+
+    if (ecrire_fichiers_gnuplot(n, &ml, &mt, &ma)) {
+        printf("\nFichiers ecrits dans le dossier courant :\n");
+        printf("  donnees : %s\n", FICHIER_DONNEES);
+        printf("  script  : %s\n", FICHIER_SCRIPT);
+        printf("Pour generer l'image : gnuplot %s (produit %s)\n",
+               FICHIER_SCRIPT, FICHIER_IMAGE);
+    } else {
+        printf("\nImpossible d'ecrire %s et %s.\n",
+               FICHIER_DONNEES, FICHIER_SCRIPT);
+    }
 
     free(ordre);
     free(jeu);

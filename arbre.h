@@ -2,6 +2,8 @@
 #define ARBRE_H
 
 #include "etudiant.h"
+#include <stdio.h>
+#include <stdlib.h>
 
  // (ABR) indexé sur la moyenne générale.
 // Clé = somme des 5 notes (entier) = 5 x moyenne. Comparaison exacte,

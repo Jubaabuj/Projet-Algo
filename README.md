@@ -126,17 +126,25 @@ des étudiants.
 ## Graphes
 
 L'option **4. Comparer les approches** mesure les trois structures sur un même
-jeu de données, affiche des graphes en ASCII, puis écrit deux fichiers dans le
-dossier courant :
+jeu de données, de 0 jusqu'à la taille maximale demandée (jusqu'à 1 000 000
+étudiants), puis écrit deux fichiers dans le dossier courant :
 
-- `mesures.dat` — les mesures (insertion, recherche, suppression, mémoire) ;
-- `mesures.gp` — le script gnuplot.
+- `mesures.dat` — une ligne par taille mesurée, avec les temps moyens par
+  opération (insertion, recherche, suppression) et la mémoire ;
+- `mesures.gp` — le script gnuplot qui trace les courbes de croissance.
+
+Jusqu'à 200 étudiants, chaque taille est mesurée. Au-delà, 50 tailles sont
+réparties régulièrement entre 0 et la taille demandée pour garder un temps
+d'exécution raisonnable.
 
 Le programme n'appelle pas gnuplot lui-même. Pour produire l'image :
 
 ```sh
 gnuplot mesures.gp     # crée comparaison.png (1200 x 900)
 ```
+
+Les quatre courbes comparent l'insertion, la recherche, la suppression et la
+mémoire des trois structures en fonction de `n`.
 
 ## Organisation du projet
 

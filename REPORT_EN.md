@@ -163,7 +163,7 @@ Projet-Algo_mine/
 | `liste.c` | Singly linked list, append at tail, bubble sort, top-k. |
 | `tableau.c` | Dynamic array sorted by average, binary search. |
 | `arbre.c` | BST with duplicates to the right, inorder traversal, 3-case deletion. |
-| `graph.c` | Benchmarks of the three structures, ASCII charts, `.dat` / `.gp` export. |
+| `graph.c` | Benchmarks of the three structures, ASCII summary, gnuplot export (curves). |
 
 The program may generate `mesures.dat`, `mesures.gp` and `comparaison.png` in the
 current directory; these files are not part of the source code. The `main` /
@@ -621,13 +621,14 @@ but unused capacity.
 
 ### 9.3 Sample measurements
 
-Example on the development machine, with `n = 1000`, a single run:
+Example on the development machine, with `n = 1000` (average times per
+operation):
 
-| Structure | Insertion (ms) | Search (ms) | Deletion (ms) | Memory (KB) |
+| Structure | Insertion (µs/op) | Search (µs/op) | Deletion (µs/op) | Memory (KB) |
 |---|---:|---:|---:|---:|
-| List | 1.332 | 2.668 | 2.163 | 140.625 |
-| Array | 10.002 | 0.465 | 2.262 | 125.000 |
-| Tree | 0.120 | 0.083 | 0.164 | 148.438 |
+| List | 4.240 | 3.140 | 3.320 | 140.625 |
+| Array | 19.940 | 0.560 | 5.260 | 125.000 |
+| Tree | 0.180 | 0.120 | 0.200 | 148.438 |
 
 These figures are **indicative**: they depend on the CPU, the compiler, the
 optimization options and the system state. They mainly illustrate orders of
@@ -754,9 +755,15 @@ When leaving a submenu, the local structure is freed (`detruire_liste`,
 
 1. generates **a single set of n students** with `generer_etudiant()`;
 2. shuffles the query order (Fisher-Yates);
-3. measures the three structures on this same set;
-4. displays four ASCII charts;
-5. writes `mesures.dat` and `mesures.gp` in the current directory.
+3. chooses the sizes to measure: every integer from 0 to n if `n <= 200`,
+   otherwise 50 sizes evenly spread from 0 to n;
+4. for each size, measures the average time of an insertion, a search and a
+   deletion in the three structures;
+5. displays a comparative summary at the last measured point;
+6. writes `mesures.dat` and `mesures.gp` in the current directory.
+
+The maximum accepted size is `MAX_ETUDIANTS` (1,000,000). Above 200, measurements
+are sampled to keep the runtime reasonable.
 
 The program **does not call gnuplot**. The user runs it themselves:
 
@@ -780,73 +787,97 @@ artificially low times. The Fisher-Yates shuffle avoids this bias.
 
 ### 11.4 What is measured
 
-For each structure:
+For each size `s` and each structure, the **average time per operation** (in
+microseconds) is measured:
 
-- **Insertion**: building the structure with the n students;
-- **Search**: n searches for the averages in the set, in shuffled order;
-- **Deletion**: n deletions, in shuffled order;
-- **Memory**: theoretical estimate.
+- **Insertion**: a structure of `s` elements is prepared (outside the
+  measurement), then extra insertions are timed;
+- **Search**: several searches for averages in the set, in shuffled order;
+- **Deletion**: several deletions, in shuffled order;
+- **Memory**: theoretical estimate for `s` elements.
 
 Fairness details:
 
-- For the list, the student copies are allocated **before** the measurement;
-  only the nodes and linking are timed.
-- For the array, the array is allocated before the measurement; only the shifts
-  and insertions are timed.
-- For the BST, node allocation is part of the measured insertion.
+- preparing the structures is not timed; only the measured operations are;
+- the list is prepared with head insertions (O(s)) so that its O(s) tail append
+  is not paid during preparation;
+- the array is prepared from a sorted copy of the set;
+- the BST is built from the same `s` students, in the set's random order.
 
-Time is measured with `clock()` (CPU time) and converted to milliseconds.
+The number of repetitions adapts to the size (from 1000 for small sizes down to
+3 for very large ones). Time is measured with `clock()` (CPU time) and converted
+to microseconds.
 
 ### 11.5 `mesures.dat` file
 
-Format: a commented header line, then one line per structure.
+Format: two commented header lines, then one line per measured size. Times are
+averages per operation, in microseconds.
 
 ```text
-# Comparaison des structures pour 1000 etudiants
-# structure insertion_ms recherche_ms suppression_ms memoire_ko
-Liste    1.332000 2.668000 2.163000 140.625
-Tableau  10.002000 0.465000 2.262000 125.000
-Arbre    0.120000 0.083000 0.164000 148.438
+# Croissance des operations pour n = 0 a 1000
+# n liste_ins tableau_ins arbre_ins liste_rech tableau_rech arbre_rech liste_sup tableau_sup arbre_sup liste_mem tableau_mem arbre_mem
+# temps moyens par operation en microsecondes (us), memoire en Ko
+0 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000 0.000 0.000
+20 3.542000 0.764000 3.406000 0.767000 0.394000 0.081000 0.800000 0.450000 0.150000 2.812 2.500 2.969
+...
+1000 4.240000 19.940000 0.180000 3.140000 0.560000 0.120000 3.320000 5.260000 0.200000 140.625 125.000 148.438
 ```
 
 Columns:
 
 | Column | Content |
 |---|---|
-| 1 | Structure name |
-| 2 | Insertion (ms) |
-| 3 | Search (ms) |
-| 4 | Deletion (ms) |
-| 5 | Memory (KB) |
+| 1 | `n`, number of students |
+| 2 | List insertion (µs/op) |
+| 3 | Array insertion (µs/op) |
+| 4 | Tree insertion (µs/op) |
+| 5 | List search (µs/op) |
+| 6 | Array search (µs/op) |
+| 7 | Tree search (µs/op) |
+| 8 | List deletion (µs/op) |
+| 9 | Array deletion (µs/op) |
+| 10 | Tree deletion (µs/op) |
+| 11 | List memory (KB) |
+| 12 | Array memory (KB) |
+| 13 | Tree memory (KB) |
 
 ### 11.6 `mesures.gp` script
 
-The generated script is self-contained:
+The generated script is self-contained and draws four curves:
 
 ```gnuplot
 set terminal pngcairo size 1200,900 enhanced
 set output 'comparaison.png'
 set datafile separator whitespace
-set boxwidth 0.6
-set style fill solid 0.75
-set key off
-set grid ytics
-set yrange [0:*]
-set xtics rotate by -20
-set multiplot layout 2,2 title 'Comparaison des approches (n = 1000)' font ',15'
-set title 'Insertion (ms)'
-plot 'mesures.dat' using 2:xticlabels(1) with boxes lc rgb '#4e79a7'
-set title 'Recherche (ms)'
-plot 'mesures.dat' using 3:xticlabels(1) with boxes lc rgb '#f28e2b'
-set title 'Suppression (ms)'
-plot 'mesures.dat' using 4:xticlabels(1) with boxes lc rgb '#59a14f'
+set key top left
+set grid
+set xlabel 'n (nombre d etudiants)'
+set multiplot layout 2,2 title 'Croissance des operations (n = 0 a 1000)' font ',14'
+set title 'Insertion (us/op)'
+set ylabel 'us'
+plot 'mesures.dat' using 1:2 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:3 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:4 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
+set title 'Recherche (us/op)'
+set ylabel 'us'
+plot 'mesures.dat' using 1:5 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:6 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:7 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
+set title 'Suppression (us/op)'
+set ylabel 'us'
+plot 'mesures.dat' using 1:8 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:9 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:10 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
 set title 'Memoire (Ko)'
-plot 'mesures.dat' using 5:xticlabels(1) with boxes lc rgb '#e15759'
+set ylabel 'Ko'
+plot 'mesures.dat' using 1:11 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:12 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:13 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
 unset multiplot
 ```
 
-It produces a 1200×900 image with four bar subplots. The paths are relative: run
-gnuplot from the directory containing the files.
+It produces a 1200×900 image with four curve subplots. The paths are relative:
+run gnuplot from the directory containing the files.
 
 If the `pngcairo` terminal is not available in your installation, you can
 replace the first line with:
@@ -864,15 +895,20 @@ set output 'comparaison.svg'
 
 ### 11.7 Limits of the measurements
 
-- A single run per size: no repetition, no median, no standard deviation.
+- Above 200 students, only 50 sizes are measured: the curve is sampled, not
+  plotted for every integer.
+- Times are averages per operation, not total times for n operations.
 - `clock()` measures CPU time, not wall-clock time.
 - Results vary with the machine and build options.
 - Measurements include cache and memory-allocation effects.
 - Memory is a theoretical formula, not a real measurement.
-- Very small times (a few microseconds) are sensitive to noise.
+- Very small times (a few tenths of a microsecond) remain sensitive to noise and
+  to `clock()` resolution.
+- Very large sizes can take several minutes, especially for the list and the
+  array whose operations are linear.
 
-For a more rigorous comparison, you would repeat each measurement, take the
-median, fix the random seed and compile with `-O2`.
+For a more rigorous comparison, you would take the median of several runs, fix
+the random seed and compile with `-O2`.
 
 ---
 
@@ -921,8 +957,8 @@ Votre choix : 7
 Votre choix : 4
 (displays the complexity table)
 Appuyez sur Entree pour continuer...
-Taille du jeu de donnees pour les graphes (1 a 10000) : 1000
-(measurements + ASCII charts)
+Taille maximale du jeu de donnees (1 a 1000000) : 1000
+(measurements on 50 points from 0 to 1000 + ASCII summary)
 Fichiers ecrits dans le dossier courant :
   donnees : mesures.dat
   script  : mesures.gp
@@ -998,7 +1034,7 @@ list is no longer in its original order.
 The traversals, height, size and deletion are recursive. A very unbalanced tree
 can lead to a deep stack. Insertion, however, is iterative.
 
-### 14.10 Measurements not repeated
+### 14.10 Indicative measurements
 
 See §11.7. The figures are educational, not scientific benchmarks.
 
@@ -1096,8 +1132,9 @@ file comparaison.png
 
 Expected:
 
-- `mesures.dat` contains three data lines;
-- `mesures.gp` contains a 2×2 `multiplot`;
+- `mesures.dat` contains one line per measured size (50 points above 200
+  students);
+- `mesures.gp` contains a 2×2 `multiplot` with `with lines` plots;
 - `comparaison.png` is a 1200×900 PNG image.
 
 ### 16.5 Quick non-regression test

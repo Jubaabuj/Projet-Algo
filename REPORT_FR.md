@@ -164,7 +164,7 @@ Projet-Algo_mine/
 | `liste.c` | Liste simplement chaînée, ajout en queue, tri à bulles, top-k. |
 | `tableau.c` | Tableau dynamique trié par moyenne, recherche dichotomique. |
 | `arbre.c` | ABR avec doublons à droite, parcours infixe, suppression 3 cas. |
-| `graph.c` | Benchmarks des trois structures, graphes ASCII, export `.dat` / `.gp`. |
+| `graph.c` | Benchmarks des trois structures, résumé ASCII, export gnuplot (courbes). |
 
 Le programme génère éventuellement `mesures.dat`, `mesures.gp` et
 `comparaison.png` dans le dossier courant ; ces fichiers ne font pas partie du
@@ -629,13 +629,14 @@ et les capacités réservées non utilisées.
 
 ### 9.3 Exemple de mesures
 
-Exemple sur la machine de développement, avec `n = 1000`, une seule exécution :
+Exemple sur la machine de développement, avec `n = 1000` (temps moyens par
+opération) :
 
-| Structure | Insertion (ms) | Recherche (ms) | Suppression (ms) | Mémoire (Ko) |
+| Structure | Insertion (µs/op) | Recherche (µs/op) | Suppression (µs/op) | Mémoire (Ko) |
 |---|---:|---:|---:|---:|
-| Liste | 1.332 | 2.668 | 2.163 | 140.625 |
-| Tableau | 10.002 | 0.465 | 2.262 | 125.000 |
-| Arbre | 0.120 | 0.083 | 0.164 | 148.438 |
+| Liste | 4.240 | 3.140 | 3.320 | 140.625 |
+| Tableau | 19.940 | 0.560 | 5.260 | 125.000 |
+| Arbre | 0.180 | 0.120 | 0.200 | 148.438 |
 
 Ces chiffres sont **indicatifs** : ils dépendent du processeur, du compilateur,
 des options d'optimisation et de l'état du système. Ils illustrent surtout les
@@ -762,9 +763,15 @@ chaque action.
 
 1. génère **un seul jeu de n étudiants** avec `generer_etudiant()` ;
 2. mélange l'ordre des requêtes (Fisher-Yates) ;
-3. mesure les trois structures sur ce même jeu ;
-4. affiche quatre graphes ASCII ;
-5. écrit `mesures.dat` et `mesures.gp` dans le dossier courant.
+3. choisit les tailles à mesurer : tous les entiers de 0 à n si `n <= 200`,
+   sinon 50 tailles réparties régulièrement de 0 à n ;
+4. pour chaque taille, mesure le temps moyen d'une insertion, d'une recherche
+   et d'une suppression dans les trois structures ;
+5. affiche un résumé comparatif au dernier point mesuré ;
+6. écrit `mesures.dat` et `mesures.gp` dans le dossier courant.
+
+La taille maximale acceptée est `MAX_ETUDIANTS` (1 000 000). Au-delà de 200,
+les mesures sont échantillonnées pour garder un temps d'exécution raisonnable.
 
 Le programme **n'appelle pas gnuplot**. L'utilisateur lance lui-même :
 
@@ -789,72 +796,98 @@ ce qui donnerait des temps artificiellement bas. Le mélange de Fisher-Yates
 
 ### 11.4 Ce qui est mesuré
 
-Pour chaque structure :
+Pour chaque taille `s` et chaque structure, on mesure le **temps moyen par
+opération** (en microsecondes) :
 
-- **Insertion** : construction de la structure avec les n étudiants ;
-- **Recherche** : n recherches des moyennes du jeu, dans l'ordre mélangé ;
-- **Suppression** : n suppressions, dans l'ordre mélangé ;
-- **Mémoire** : estimation théorique.
+- **Insertion** : on prépare une structure de `s` éléments (hors mesure), puis
+  on chronomètre des insertions supplémentaires ;
+- **Recherche** : plusieurs recherches de moyennes du jeu, dans l'ordre mélangé ;
+- **Suppression** : plusieurs suppressions, dans l'ordre mélangé ;
+- **Mémoire** : estimation théorique pour `s` éléments.
 
 Détails d'équité :
 
-- Pour la liste, les copies d'étudiants sont allouées **avant** la mesure ;
-  seuls les nœuds et le chaînage sont chronométrés.
-- Pour le tableau, le tableau est alloué avant la mesure ; seuls les
-  décalages et insertions sont chronométrés.
-- Pour l'ABR, l'allocation des nœuds fait partie de l'insertion mesurée.
+- la préparation des structures n'est pas chronométrée ; seules les opérations
+  mesurées le sont ;
+- la liste est préparée par insertions en tête (O(s)) pour ne pas payer son
+  ajout en queue O(s) dans la préparation ;
+- le tableau est préparé à partir d'une copie triée du jeu ;
+- l'ABR est construit à partir des mêmes `s` étudiants, dans l'ordre aléatoire
+  du jeu.
 
-Le temps est mesuré avec `clock()` (temps CPU) et converti en millisecondes.
+Le nombre de répétitions s'adapte à la taille (de 1000 pour les petites tailles
+à 3 pour les très grandes). Le temps est mesuré avec `clock()` (temps CPU) et
+converti en microsecondes.
 
 ### 11.5 Fichier `mesures.dat`
 
-Format : une ligne d'en-tête commentée, puis une ligne par structure.
+Format : deux lignes d'en-tête commentées, puis une ligne par taille mesurée.
+Les temps sont des moyennes par opération, en microsecondes.
 
 ```text
-# Comparaison des structures pour 1000 etudiants
-# structure insertion_ms recherche_ms suppression_ms memoire_ko
-Liste    1.332000 2.668000 2.163000 140.625
-Tableau  10.002000 0.465000 2.262000 125.000
-Arbre    0.120000 0.083000 0.164000 148.438
+# Croissance des operations pour n = 0 a 1000
+# n liste_ins tableau_ins arbre_ins liste_rech tableau_rech arbre_rech liste_sup tableau_sup arbre_sup liste_mem tableau_mem arbre_mem
+# temps moyens par operation en microsecondes (us), memoire en Ko
+0 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 0.000 0.000 0.000
+20 3.542000 0.764000 3.406000 0.767000 0.394000 0.081000 0.800000 0.450000 0.150000 2.812 2.500 2.969
+...
+1000 4.240000 19.940000 0.180000 3.140000 0.560000 0.120000 3.320000 5.260000 0.200000 140.625 125.000 148.438
 ```
 
 Colonnes :
 
 | Colonne | Contenu |
 |---|---|
-| 1 | Nom de la structure |
-| 2 | Insertion (ms) |
-| 3 | Recherche (ms) |
-| 4 | Suppression (ms) |
-| 5 | Mémoire (Ko) |
+| 1 | `n`, nombre d'étudiants |
+| 2 | Insertion liste (µs/op) |
+| 3 | Insertion tableau (µs/op) |
+| 4 | Insertion arbre (µs/op) |
+| 5 | Recherche liste (µs/op) |
+| 6 | Recherche tableau (µs/op) |
+| 7 | Recherche arbre (µs/op) |
+| 8 | Suppression liste (µs/op) |
+| 9 | Suppression tableau (µs/op) |
+| 10 | Suppression arbre (µs/op) |
+| 11 | Mémoire liste (Ko) |
+| 12 | Mémoire tableau (Ko) |
+| 13 | Mémoire arbre (Ko) |
 
 ### 11.6 Script `mesures.gp`
 
-Le script généré est autonome :
+Le script généré est autonome et trace quatre courbes :
 
 ```gnuplot
 set terminal pngcairo size 1200,900 enhanced
 set output 'comparaison.png'
 set datafile separator whitespace
-set boxwidth 0.6
-set style fill solid 0.75
-set key off
-set grid ytics
-set yrange [0:*]
-set xtics rotate by -20
-set multiplot layout 2,2 title 'Comparaison des approches (n = 1000)' font ',15'
-set title 'Insertion (ms)'
-plot 'mesures.dat' using 2:xticlabels(1) with boxes lc rgb '#4e79a7'
-set title 'Recherche (ms)'
-plot 'mesures.dat' using 3:xticlabels(1) with boxes lc rgb '#f28e2b'
-set title 'Suppression (ms)'
-plot 'mesures.dat' using 4:xticlabels(1) with boxes lc rgb '#59a14f'
+set key top left
+set grid
+set xlabel 'n (nombre d etudiants)'
+set multiplot layout 2,2 title 'Croissance des operations (n = 0 a 1000)' font ',14'
+set title 'Insertion (us/op)'
+set ylabel 'us'
+plot 'mesures.dat' using 1:2 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:3 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:4 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
+set title 'Recherche (us/op)'
+set ylabel 'us'
+plot 'mesures.dat' using 1:5 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:6 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:7 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
+set title 'Suppression (us/op)'
+set ylabel 'us'
+plot 'mesures.dat' using 1:8 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:9 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:10 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
 set title 'Memoire (Ko)'
-plot 'mesures.dat' using 5:xticlabels(1) with boxes lc rgb '#e15759'
+set ylabel 'Ko'
+plot 'mesures.dat' using 1:11 with lines lw 2 lc rgb '#4e79a7' title 'Liste', \
+     '' using 1:12 with lines lw 2 lc rgb '#f28e2b' title 'Tableau', \
+     '' using 1:13 with lines lw 2 lc rgb '#59a14f' title 'Arbre'
 unset multiplot
 ```
 
-Il produit une image 1200×900 avec quatre sous-graphes en barres. Les chemins
+Il produit une image 1200×900 avec quatre sous-graphes en courbes. Les chemins
 sont relatifs : lancez gnuplot depuis le dossier contenant les fichiers.
 
 Si le terminal `pngcairo` n'est pas disponible dans votre installation, vous
@@ -873,16 +906,21 @@ set output 'comparaison.svg'
 
 ### 11.7 Limites des mesures
 
-- Une seule exécution par taille : pas de répétition, pas de médiane, pas
-  d'écart-type.
+- Au-delà de 200 étudiants, seules 50 tailles sont mesurées : la courbe est
+  échantillonnée, pas tracée pour chaque entier.
+- Les temps sont des moyennes par opération, pas des temps totaux pour n
+  opérations.
 - `clock()` mesure le temps CPU, pas le temps mural.
 - Les résultats varient selon la machine et les options de compilation.
 - Les mesures incluent les effets de cache et d'allocation mémoire.
 - La mémoire est une formule théorique, pas une mesure réelle.
-- Les temps très petits (quelques microsecondes) sont sensibles au bruit.
+- Les temps très petits (quelques dixièmes de microseconde) restent sensibles
+  au bruit et à la résolution de `clock()`.
+- Les très grandes tailles peuvent prendre plusieurs minutes, surtout pour la
+  liste et le tableau dont les opérations sont linéaires.
 
-Pour une comparaison plus rigoureuse, il faudrait répéter chaque mesure,
-prendre la médiane, fixer la graine aléatoire et compiler en `-O2`.
+Pour une comparaison plus rigoureuse, il faudrait prendre la médiane de
+plusieurs exécutions, fixer la graine aléatoire et compiler en `-O2`.
 
 ---
 
@@ -931,8 +969,8 @@ Votre choix : 7
 Votre choix : 4
 (affiche le tableau des complexités)
 Appuyez sur Entree pour continuer...
-Taille du jeu de donnees pour les graphes (1 a 10000) : 1000
-(mesures + graphes ASCII)
+Taille maximale du jeu de donnees (1 a 1000000) : 1000
+(mesures sur 50 points de 0 a 1000 + resume ASCII)
 Fichiers ecrits dans le dossier courant :
   donnees : mesures.dat
   script  : mesures.gp
@@ -1010,7 +1048,7 @@ Les parcours, la hauteur, la taille et la suppression sont récursifs. Un arbre
 très déséquilibré peut entraîner une pile profonde. L'insertion, elle, est
 itérative.
 
-### 14.10 Mesures non répétées
+### 14.10 Mesures indicatives
 
 Voir §11.7. Les chiffres sont pédagogiques, pas des benchmarks scientifiques.
 
@@ -1108,8 +1146,9 @@ file comparaison.png
 
 Attendu :
 
-- `mesures.dat` contient trois lignes de données ;
-- `mesures.gp` contient un `multiplot` 2×2 ;
+- `mesures.dat` contient une ligne par taille mesurée (50 points au-delà de
+  200 étudiants) ;
+- `mesures.gp` contient un `multiplot` 2×2 avec des tracés `with lines` ;
 - `comparaison.png` est une image PNG 1200×900.
 
 ### 16.5 Test rapide de non-régression

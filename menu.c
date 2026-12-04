@@ -409,11 +409,21 @@ static void comparer_approches(void) {
     attendre_entree();
 
     clear_screen();
-    n = lire_entier("Taille du jeu de donnees pour les graphes (1 a 10000) : ");
-    if (n < 1 || n > 10000) {
-        printf("Taille invalide (1 a 10000).\n");
+    {
+        char invite[128];
+
+        snprintf(invite, sizeof invite,
+                 "Taille maximale du jeu de donnees (1 a %d) : ",
+                 MAX_ETUDIANTS);
+        n = lire_entier(invite);
+    }
+    if (n < 1 || n > MAX_ETUDIANTS) {
+        printf("Taille invalide (1 a %d).\n", MAX_ETUDIANTS);
         attendre_entree();
         return;
+    }
+    if (n > 100000) {
+        printf("Attention : n = %d peut prendre plusieurs minutes.\n", n);
     }
 
     afficher_graphes(n);

@@ -14,7 +14,7 @@ CFLAGS  ?= -Wall -Wextra -std=c11
 LDFLAGS ?=
 LDLIBS  ?= -lm
 
-SRCS   := main.c menu.c graph.c etudiant.c liste.c tableau.c arbre.c
+SRCS   := main.c menu.c tui.c ui.c themes.c graph.c etudiant.c liste.c tableau.c arbre.c
 OBJS   := $(SRCS:.c=.o)
 DEPS   := $(OBJS:.o=.d)
 

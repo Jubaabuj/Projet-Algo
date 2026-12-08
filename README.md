@@ -1,8 +1,9 @@
 # Projet-Algo — Gestionnaire d'annuaire d'étudiants
 
-Annuaire d'étudiants en C, avec une interface console en français. Le même jeu
-de données peut être manipulé avec trois structures différentes afin de
-comparer leurs performances :
+Annuaire d'étudiants en C, avec une **interface texte plein écran (TUI)** en
+français, navigable au clavier (flèches, Entrée, Échap). Le même jeu de données
+peut être manipulé avec trois structures différentes afin de comparer leurs
+performances :
 
 - **liste simplement chaînée** (non triée) ;
 - **tableau dynamique trié** par moyenne, avec recherche dichotomique ;
@@ -110,7 +111,53 @@ make distclean  # supprime aussi les fichiers générés par les graphes
 
 ## Utilisation
 
-Le menu principal propose :
+### Interface TUI (par défaut)
+
+```sh
+./main
+```
+
+L'écran se découpe en fenêtres : un menu de navigation à gauche, un panneau de
+données à droite et une barre d'état en bas.
+
+| Touche | Action |
+|---|---|
+| `↑` / `↓` | Naviguer dans le menu ou faire défiler les étudiants |
+| `Tab` | Basculer entre le menu et le panneau de données |
+| `Entrée` | Exécuter l'option sélectionnée / valider un champ |
+| `1` – `6` | Raccourci direct vers une option du menu principal |
+| `PageUp` / `PageDown` | Faire défiler la liste d'étudiants |
+| `Échap` / `q` | Annuler un dialogue ou revenir au menu précédent |
+
+L'option **5. Choisir un thème** propose un aperçu en direct parmi plusieurs
+palettes (`Défaut`, `Catppuccin Mocha`, `Catppuccin Latte`, `Tokyo Night`,
+`Argonaut`, `Dracula`, `Rosé Pine`, `Gruvbox Dark`, `Solarized Dark`), avec
+sauvegarde automatique dans `~/.config/projet-algo/theme` (ou surcharge via
+`PROJET_ALGO_THEME`).
+
+Depuis un espace « liste », « tableau » ou « arbre », chaque menu permet
+d'ajouter un étudiant (formulaire complet), d'en générer aléatoirement,
+d'afficher la moyenne croissante, de rechercher ou compter une moyenne,
+d'afficher les *k* meilleurs, de supprimer un étudiant (avec confirmation) et,
+pour l'ABR, d'afficher sa hauteur et sa taille.
+
+L'option **Comparer les trois approches** affiche les complexités théoriques,
+lance les mesures, puis présente les résultats du dernier point mesuré dans
+une fenêtre dédiée (les fichiers `mesures.dat` et `mesures.gp` sont toujours
+écrits pour gnuplot).
+
+L'interface n'utilise que des séquences ANSI : aucune bibliothèque
+supplémentaire n'est nécessaire (pas même ncurses).
+
+### Mode console classique
+
+Le menu numéroté historique reste disponible pour les scripts et les tests :
+
+```sh
+./main --classic      # ou ./main -c
+```
+
+Le menu principal propose alors :
 
 ```text
  1. Utiliser la liste chainee
@@ -119,9 +166,6 @@ Le menu principal propose :
  4. Comparer les approches
  5. Quitter le programme
 ```
-
-Chaque sous-menu permet d'ajouter, afficher, rechercher, supprimer et générer
-des étudiants.
 
 ## Graphes
 
@@ -150,8 +194,10 @@ mémoire des trois structures en fonction de `n`.
 
 | Fichier | Rôle |
 |---|---|
-| `main.c` | Point d'entrée : appelle `lancer_menu()`. |
-| `menu.c` / `menu.h` | Menus, sous-menus, saisies et validation. |
+| `main.c` | Point d'entrée : TUI par défaut, `--classic` pour l'ancien menu. |
+| `tui.c` / `tui.h` | Écrans du TUI, fenêtres modales, vues d'étudiants. |
+| `ui.c` / `ui.h` | Moteur d'affichage ANSI, clavier et champs de saisie. |
+| `menu.c` / `menu.h` | Menus, sous-menus, saisies et validation (mode classique). |
 | `etudiant.c` / `etudiant.h` | Type `etudiant`, moyenne, génération aléatoire. |
 | `liste.c` / `liste.h` | Liste chaînée, tri, recherche, top-k. |
 | `tableau.c` / `tableau.h` | Tableau trié, insertion, dichotomie, suppression. |

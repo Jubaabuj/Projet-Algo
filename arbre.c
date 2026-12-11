@@ -8,7 +8,7 @@
     NoeudABR *n = malloc(sizeof(NoeudABR));
     if (n == NULL) {
        printf( "Erreur : allocation memoire impossible\n");
-        
+        return NULL;
     }
     n->e = e;
     
@@ -37,9 +37,9 @@
             courant = courant->droit;        
     }
 
-    if (parent == NULL)
+    if (parent == NULL){
         return nouveau;                      
-
+    }
     
     if (moy_nouveau < moyenne_etudiant(&parent->e))
         parent->gauche = nouveau;
@@ -56,8 +56,9 @@ int rechercher_abr(NoeudABR *a, float moyenne)
 
     while (a != NULL) {
         float moy_current=moyenne_etudiant(&a->e);
-        if (moyenne == moy_current)
-            return 1;             
+        if (moyenne == moy_current){
+            return 1;}
+
         if (moyenne < moy_current)
             a = a->gauche;
         else
@@ -77,8 +78,9 @@ int compter_abr(NoeudABR *a, float moyenne)
         if (moyenne < moy_courant) {
             a = a->gauche;
         } else {
-            if (moyenne == moy_courant)
-                nb++;                     //les doublons a droit 
+            if (moyenne == moy_courant){
+                nb++;                   
+              }  //les doublons a droit 
             a = a->droit;
         }
     }
@@ -86,8 +88,9 @@ int compter_abr(NoeudABR *a, float moyenne)
 }
 NoeudABR *minimum_abr(NoeudABR *racine)
 {
-    while (racine->gauche != NULL)
+    while (racine->gauche != NULL){
         racine = racine->gauche;
+    }
     return racine;
 }
 
@@ -121,7 +124,7 @@ static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)
         int inutile = 0;
         a->e = succ->e;
         
-        a->droit = supprimer_cle(a->droit, moyenne_etudiant(&succ->e), &inutile);
+        a->droit = supprimer_moyenne(a->droit, moyenne_etudiant(&succ->e), &inutile);
     }
     return a;
 }
@@ -129,7 +132,7 @@ static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)
 NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime)
 {
     *supprime = 0;
-    return supprimer_cle(a, moyenne, supprime);
+    return supprimer_moyenne(a, moyenne, supprime);
 }
 
 
@@ -189,8 +192,8 @@ int hauteur_abr(NoeudABR *a)
 
 int taille_abr(NoeudABR *a)
 {
-    if (a == NULL)
-        return 0;
+    if (a == NULL){
+        return 0;}
     return 1 + taille_abr(a->gauche) + taille_abr(a->droit);
 }
 
@@ -209,8 +212,8 @@ void detruit_arbre(NoeudABR *a)
 {
     int milieu;
 
-    if (debut > fin)
-        return racine;
+    if (debut > fin){
+        return racine;}
     milieu = (debut + fin) / 2;
     racine = inserer_abr(racine, tab[milieu]);
     racine = equilibre_rec(racine, tab, debut, milieu - 1);

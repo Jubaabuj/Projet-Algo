@@ -11,7 +11,7 @@
         
     }
     n->e = e;
-    n->cle = moyenne_etudiant(&e);
+    
     n->gauche = NULL;
     n->droit = NULL;
     return n;
@@ -21,13 +21,17 @@
  NoeudABR *inserer_abr(NoeudABR *a, etudiant e)
 {
     NoeudABR *nouveau = nouveau_noeud(e);
+    if(nouveau==NULL){
+        return a ;
+    }
+    float moy_nouveau =moyenne_etudiant(&nouveau->e);
     NoeudABR *parent = NULL;
     NoeudABR *courant = a;
 
     
     while (courant != NULL) {
         parent = courant;
-        if (nouveau->cle < courant->cle)
+        if (moy_nouveau < moyenne_etudiant(&courant->e))
             courant = courant->gauche;        
         else
             courant = courant->droit;        
@@ -37,7 +41,7 @@
         return nouveau;                      
 
     
-    if (nouveau->cle < parent->cle)
+    if (moy_nouveau < moyenne_etudiant(&parent->e))
         parent->gauche = nouveau;
     else
         parent->droit = nouveau;
@@ -48,12 +52,13 @@
 
 int rechercher_abr(NoeudABR *a, float moyenne)
 {
-    float  cle = moyenne;
+    
 
     while (a != NULL) {
-        if (cle == a->cle)
+        float moy_current=moyenne_etudiant(&a->e);
+        if (moyenne == moy_current)
             return 1;             
-        if (cle < a->cle)
+        if (moyenne < moy_current)
             a = a->gauche;
         else
             a = a->droit;
@@ -64,14 +69,15 @@ int rechercher_abr(NoeudABR *a, float moyenne)
 
 int compter_abr(NoeudABR *a, float moyenne)
 {
-    float  cle = moyenne;
+    
     int nb = 0;
 
     while (a != NULL) {
-        if (cle < a->cle) {
+        float moy_courant=moyenne_etudiant(&a->e);
+        if (moyenne < moy_courant) {
             a = a->gauche;
         } else {
-            if (cle == a->cle)
+            if (moyenne == moy_courant)
                 nb++;                     //les doublons a droit 
             a = a->droit;
         }
@@ -85,16 +91,16 @@ NoeudABR *minimum_abr(NoeudABR *racine)
     return racine;
 }
 
-static NoeudABR *supprimer_cle(NoeudABR *a, float  cle, int *supprime)
+static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)
 {
-    if (a == NULL)
+    if (a == NULL){
         return NULL;
-
-    if (cle < a->cle) {
-        a->gauche = supprimer_cle(a->gauche, cle, supprime);
-    } else if (cle > a->cle) {
-        a->droit = supprimer_cle(a->droit, cle, supprime);
-    } else {
+    }
+    float moy_courant=moyenne_etudiant(&a->e);
+    if (moyenne < moy_courant) {
+        a->gauche = supprimer_moyenne(a->gauche, moyenne, supprime);
+    } else if (moyenne>moy_courant ) {a->droit=supprimer_moyenne(a->droit,moyenne,supprime);} 
+    else {
         *supprime = 1;
 
         if (a->gauche == NULL && a->droit == NULL) {
@@ -114,8 +120,8 @@ static NoeudABR *supprimer_cle(NoeudABR *a, float  cle, int *supprime)
         NoeudABR *succ = minimum_abr(a->droit);
         int inutile = 0;
         a->e = succ->e;
-        a->cle = succ->cle;
-        a->droit = supprimer_cle(a->droit, succ->cle, &inutile);
+        
+        a->droit = supprimer_cle(a->droit, moyenne_etudiant(&succ->e), &inutile);
     }
     return a;
 }
@@ -129,8 +135,8 @@ NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime)
 
 void afficher_croissant_abr(NoeudABR *a)
 {
-    if (a == NULL)
-        return;
+    if (a == NULL){
+        return;}
     afficher_croissant_abr(a->gauche);
     afficher_etudiant(&a->e);
     afficher_croissant_abr(a->droit);
@@ -140,8 +146,8 @@ int parcours_croissant_abr(NoeudABR *a, etudiant *tab)
 {
     int n;
 
-    if (a == NULL)
-        return 0;
+    if (a == NULL){
+        return 0;}
     n = parcours_croissant_abr(a->gauche, tab);
     tab[n] = a->e;
     n++;

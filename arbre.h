@@ -18,7 +18,6 @@
 
 typedef struct NoeudABR {
     etudiant e;
-    float  cle;                    //sommes des notes 
     struct NoeudABR *gauche;
     struct NoeudABR *droit;
 } NoeudABR;
@@ -27,7 +26,7 @@ typedef struct NoeudABR {
 NoeudABR *inserer_abr(NoeudABR *a, etudiant e);
 
 
-int  rechercher_abr(NoeudABR *a, float moyenne);// booleen 1,0
+int  rechercher_abr(NoeudABR *a, float moyenne);// booleen 1 si au moins un etd a cette moyenne ,0sinon
 
 // Nombre d'étudiants ayant exactement cette moyenne.
 int  compter_abr(NoeudABR *a, float moyenne);
@@ -40,7 +39,7 @@ NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime);
 // moyenne croissante (parcours infixe)
 void afficher_croissant_abr(NoeudABR *a);
 
- //
+ //reemplir et return le nimbre  d element copies 
 int  parcours_croissant_abr(NoeudABR *a, etudiant *tab);
 
 

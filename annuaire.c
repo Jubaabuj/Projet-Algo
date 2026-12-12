@@ -1,0 +1,146 @@
+/* annuaire.c — operations communes aux trois structures. */
+
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "annuaire.h"
+
+static int comparer_moyennes(const void *a, const void *b) {
+    float x = moyenne_etudiant((etudiant *)a);
+    float y = moyenne_etudiant((etudiant *)b);
+    return (x > y) - (x < y);
+}
+
+void ann_init(Annuaire *an) {
+    an->l = NULL;
+    an->t.E = NULL;
+    an->t.taille = 0;
+    an->t.capacite = 0;
+    an->a = NULL;
+}
+
+void ann_libere(Annuaire *an) {
+    detruire_liste(&an->l);
+    if (an->t.E != NULL) LibTab(&an->t);
+    detruit_arbre(an->a);
+    ann_init(an);
+}
+
+const char *ann_nom(Structure s) {
+    if (s == STR_LISTE) return "Liste chaînée";
+    if (s == STR_TABLEAU) return "Tableau trié";
+    return "Arbre binaire de recherche";
+}
+
+void ann_charge(Annuaire *an, Structure s, etudiant *tab, int n) {
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (s == STR_LISTE) {
+            etudiant *copie = malloc(sizeof *copie);
+            liste *noeud;
+            if (copie == NULL) return;
+            *copie = tab[i];
+            noeud = creeNoeud(copie);
+            if (noeud == NULL) { free(copie); return; }
+            noeud->suivant = an->l;   /* insertion en tete : O(1) */
+            an->l = noeud;
+        } else {
+            ann_ajoute(an, s, tab[i]);
+        }
+    }
+}
+
+void ann_ajoute(Annuaire *an, Structure s, etudiant e) {
+    if (s == STR_LISTE) {
+        etudiant *copie = malloc(sizeof *copie);
+        if (copie == NULL) return;
+        *copie = e;
+        an->l = ajouter_liste(an->l, copie);
+    } else if (s == STR_TABLEAU) {
+        InserTab(&an->t, e);
+    } else {
+        an->a = inserer_abr(an->a, e);
+    }
+}
+
+int ann_nombre(Annuaire *an, Structure s) {
+    liste *p;
+    int n;
+
+    if (s == STR_LISTE) {
+        for (n = 0, p = an->l; p != NULL; p = p->suivant) n++;
+        return n;
+    }
+    if (s == STR_TABLEAU) return an->t.taille;
+    return taille_abr(an->a);
+}
+
+/* Parcours infixe borne, pour ne jamais deborder buf. */
+static int collecter(NoeudABR *a, etudiant *buf, int cap) {
+    int n;
+
+    if (a == NULL) return 0;
+    n = collecter(a->gauche, buf, cap);
+    if (n < cap) buf[n++] = a->e;
+    n += collecter(a->droit, buf + n, cap - n);
+    return n;
+}
+
+int ann_liste(Annuaire *an, Structure s, etudiant *buf, int cap) {
+    liste *p;
+    int n = 0;
+
+    if (s == STR_LISTE) {
+        for (p = an->l; p != NULL && n < cap; p = p->suivant) buf[n++] = *p->e;
+    } else if (s == STR_TABLEAU) {
+        for (n = 0; n < an->t.taille && n < cap; n++) buf[n] = an->t.E[n];
+    } else {
+        n = collecter(an->a, buf, cap);
+    }
+    qsort(buf, (size_t)n, sizeof *buf, comparer_moyennes);
+    return n;
+}
+
+etudiant *ann_chercher(Annuaire *an, Structure s, float moy) {
+    liste *p;
+    NoeudABR *a;
+    int d = 0, f = 0, i;
+
+    if (s == STR_LISTE) {
+        for (p = an->l; p != NULL; p = p->suivant)
+            if (moyenne_etudiant(p->e) == moy) return p->e;
+        return NULL;
+    }
+    if (s == STR_TABLEAU) {
+        i = Dichotomie(&an->t, moy, &d, &f);
+        return i < 0 ? NULL : &an->t.E[i];
+    }
+    a = an->a;
+    while (a != NULL) {
+        float courante = moyenne_etudiant(&a->e);
+        if (moy == courante) return &a->e;
+        a = (moy < courante) ? a->gauche : a->droit;
+    }
+    return NULL;
+}
+
+bool ann_trouve(Annuaire *an, Structure s, float moy) {
+    return ann_chercher(an, s, moy) != NULL;
+}
+
+void ann_supprime(Annuaire *an, Structure s, float moy) {
+    int d = 0, f = 0, i, supprime;
+
+    if (s == STR_LISTE) {
+        an->l = supprimer_etudiant(an->l, moy);
+    } else if (s == STR_TABLEAU) {
+        i = Dichotomie(&an->t, moy, &d, &f);
+        if (i < 0) return;
+        for (; i < an->t.taille - 1; i++) an->t.E[i] = an->t.E[i + 1];
+        an->t.taille--;
+    } else {
+        an->a = supprimer_abr(an->a, moy, &supprime);
+    }
+}

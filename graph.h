@@ -5,12 +5,9 @@
 #define MAX_ETUDIANTS 1000000
 
 /*
- * Mesure les operations (insertion, recherche, suppression) des trois
- * structures sur des tailles echantillonnees de 0 a n, puis :
- *   - affiche un resume comparatif dans le terminal ;
- *   - ecrit mesures.dat et mesures.gp dans le dossier courant.
- * Le script gnuplot trace des courbes (temps par operation en fonction de n).
- * L'utilisateur lance ensuite gnuplot mesures.gp pour produire l'image.
+ * Mesure 100 insertions, 100 recherches et 100 suppressions pour cinq
+ * tailles reparties jusqu'a n, puis ecrit mesures.dat et mesures.gp dans
+ * le dossier courant. L'utilisateur lance ensuite gnuplot mesures.gp.
  */
 void afficher_graphes(int n);
 

@@ -237,6 +237,7 @@ static void espace(Structure s) {
     int choix;
 
     do {
+        getchar();
         clear_screen();
         printf("\n");
         titre_bloc(ann_nom(s));
@@ -303,7 +304,7 @@ static void afficher_complexites(void) {
  */
 static void mesurer(void) {
     int n;
-
+    getchar();
     clear_screen();
     afficher_complexites();
     n = lire_entier("Taille maximale (1 à 1000000) : ");
@@ -318,6 +319,7 @@ static void mesurer(void) {
  * Options: 1-3 select a structure, 4 compare approaches, 5 quit.
  */
 int menu(void) {
+    getchar();
     clear_screen();
     titre_bloc("PROJET-ALGO - Gestionnaire d'annuaire");
     printf("%sChoisissez une structure ou une action :%s\n\n",

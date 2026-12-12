@@ -189,6 +189,19 @@ static float lire_moyenne(const char *invite) {
 }
 
 /*
+ * pause_console — wait for Enter so results stay on screen.
+ *
+ * Needed because each menu redraw starts with clear_screen(): without this
+ * pause, the output of an action (e.g. the student list) would disappear
+ * immediately. Skipped when output is redirected so scripts never block.
+ */
+static void pause_console(void) {
+    char buf[LIGNE];
+    if (!interactif) return;
+    lire("\nAppuyez sur Entrée pour continuer...", buf, sizeof buf);
+}
+
+/*
  * ajouter — generate one random student and insert it into structure s.
  * Prints the inserted student's average. The temporary heap student is
  * copied by ann_ajoute and then freed here.
@@ -263,6 +276,7 @@ static void espace(Structure s) {
                 succes("Supprimé.");
             } else erreur("Introuvable.");
         } else if (choix != 5) erreur("Choix invalide.");
+        if (choix != 5) pause_console();
     } while (choix != 5);
 }
 
@@ -351,8 +365,8 @@ void lancer_menu(void) {
     do {
         choix = menu();
         if (choix >= 1 && choix <= 3) espace((Structure)(choix - 1));
-        else if (choix == 4) mesurer();
-        else if (choix != 5) erreur("Choix invalide.");
+        else if (choix == 4) { mesurer(); pause_console(); }
+        else if (choix != 5) { erreur("Choix invalide."); pause_console(); }
     } while (choix != 5);
 
     ann_libere(&ann);

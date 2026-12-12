@@ -4,7 +4,7 @@
 
 
  NoeudABR *nouveau_noeud(etudiant e)
-{
+{//O(1)
     NoeudABR *n = malloc(sizeof(NoeudABR));
     if (n == NULL) {
        printf( "Erreur : allocation memoire impossible\n");
@@ -16,7 +16,7 @@
     n->droit = NULL;
     return n;
 }
-
+//moyen O(log n), pire cas O(n
 //sans recursive --viter undépassement de pile sur un arbre dégénéré. 
  NoeudABR *inserer_abr(NoeudABR *a, etudiant e)
 {
@@ -53,7 +53,7 @@
 }
 
 
-
+//moyen O(log n), pire cas O(n
 int rechercher_abr(NoeudABR *a, float moyenne)
 {
     
@@ -73,7 +73,7 @@ int rechercher_abr(NoeudABR *a, float moyenne)
 
 
 int compter_abr(NoeudABR *a, float moyenne)//: Renvoie le nombre exact d'étudiants dans l'arbre ayant une moyenne égale à moyenne
-{
+{//moyen O(log n), pire cas O(n
     
     int nb = 0;
 
@@ -91,7 +91,7 @@ int compter_abr(NoeudABR *a, float moyenne)//: Renvoie le nombre exact d'étudia
     return nb;
 }
 NoeudABR *minimum_abr(NoeudABR *racine)//Retourne un pointeur vers le nœud contenant la plus petite moyenne à partir de racine.
-{
+{//moyen O(log n), pire cas O(n
     while (racine->gauche != NULL){
         racine = racine->gauche;
     }
@@ -141,7 +141,7 @@ NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime)//la suppressi
 }
 
 
-void afficher_croissant_abr(NoeudABR *a)
+void afficher_croissant_abr(NoeudABR *a)//O(n)
 {
     if (a == NULL){
         return;}
@@ -164,7 +164,7 @@ int parcours_croissant_abr(NoeudABR *a, etudiant *tab)//copier les etudiant dans
 }
 
 
-static void topk_rec(NoeudABR *a, int k, int *compte)
+static void topk_rec(NoeudABR *a, int k, int *compte)//Temps moyen O(log n + k), pire cas O(n
 {
     if (a == NULL || *compte >= k)//si arbre est vide ou si on deja afficher k etudiant 
         return;

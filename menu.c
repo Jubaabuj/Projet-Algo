@@ -36,6 +36,7 @@
 
 #define LIGNE 64
 #define LARGEUR_BLOC 62
+#define PAUSE_SECONDES 2   /* How long results stay visible before auto-clear. */
 
 static Annuaire ann;   /* Shared container: one list, one array, one BST. */
 
@@ -189,13 +190,33 @@ static float lire_moyenne(const char *invite) {
 }
 
 /*
- * pause_console — wait for Enter so results stay on screen.
+ * pause_console — brief timed pause so results stay on screen.
  *
  * Needed because each menu redraw starts with clear_screen(): without this
  * pause, the output of an action (e.g. the student list) would disappear
- * immediately. Skipped when output is redirected so scripts never block.
+ * immediately. The pause is automatic: it waits PAUSE_SECONDES seconds and
+ * returns, so the screen clears by itself without pressing Enter. Skipped
+ * when output is redirected so scripts never block.
  */
 static void pause_console(void) {
+    if (!interactif) return;
+    fflush(stdout);
+#ifdef _WIN32
+    Sleep(PAUSE_SECONDES * 1000);
+#else
+    sleep(PAUSE_SECONDES);
+#endif
+}
+
+/*
+ * pause_entree — wait for Enter so displayed info stays on screen.
+ *
+ * Used after actions that print substantial information (student list,
+ * search result, complexity tables): the user needs time to read them, so
+ * the next clear_screen() only happens once Enter is pressed. Skipped when
+ * output is redirected so scripts never block.
+ */
+static void pause_entree(void) {
     char buf[LIGNE];
     if (!interactif) return;
     lire("\nAppuyez sur Entrée pour continuer...", buf, sizeof buf);
@@ -250,7 +271,6 @@ static void espace(Structure s) {
     int choix;
 
     do {
-        getchar();
         clear_screen();
         printf("\n");
         titre_bloc(ann_nom(s));
@@ -276,8 +296,10 @@ static void espace(Structure s) {
                 succes("Supprimé.");
             } else erreur("Introuvable.");
         } else if (choix != 5) erreur("Choix invalide.");
-        if (choix != 5) pause_console();
-    } while (choix != 5);
+        /* Displayed info waits for Enter; quick confirmations auto-clear. */
+        if (choix == 2 || choix == 3) pause_entree();
+        else if (choix != 5) pause_console();
+    } while (choix != 5 && !feof(stdin));
 }
 
 /*
@@ -318,7 +340,6 @@ static void afficher_complexites(void) {
  */
 static void mesurer(void) {
     int n;
-    getchar();
     clear_screen();
     afficher_complexites();
     n = lire_entier("Taille maximale (1 à 1000000) : ");
@@ -333,7 +354,6 @@ static void mesurer(void) {
  * Options: 1-3 select a structure, 4 compare approaches, 5 quit.
  */
 int menu(void) {
-    getchar();
     clear_screen();
     titre_bloc("PROJET-ALGO - Gestionnaire d'annuaire");
     printf("%sChoisissez une structure ou une action :%s\n\n",
@@ -365,9 +385,9 @@ void lancer_menu(void) {
     do {
         choix = menu();
         if (choix >= 1 && choix <= 3) espace((Structure)(choix - 1));
-        else if (choix == 4) { mesurer(); pause_console(); }
+        else if (choix == 4) { mesurer(); pause_entree(); }
         else if (choix != 5) { erreur("Choix invalide."); pause_console(); }
-    } while (choix != 5);
+    } while (choix != 5 && !feof(stdin));
 
     ann_libere(&ann);
 }

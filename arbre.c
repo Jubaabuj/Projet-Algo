@@ -24,28 +24,32 @@
     if(nouveau==NULL){
         return a ;
     }
-    float moy_nouveau =moyenne_etudiant(&nouveau->e);
-    NoeudABR *parent = NULL;
+    float moy_nouveau =moyenne_etudiant(&nouveau->e);// 3. Calcule et sauvegarde la moyenne du nouvel étudiant 
+    //pour éviter de la recalculer à chaque tour de boucle
+    NoeudABR *parent = NULL;// 4. 'parent' va mémoriser le nœud précédent (le futur père du nouveau nœud)
     NoeudABR *courant = a;
 
     
     while (courant != NULL) {
         parent = courant;
+        // 7. Avant d'avancer, on sauvegarde le nœud actuel comme futur parent potentiel
+        
+
         if (moy_nouveau < moyenne_etudiant(&courant->e))
             courant = courant->gauche;        
         else
             courant = courant->droit;        
     }
 
-    if (parent == NULL){
-        return nouveau;                      
+    if (parent == NULL){// 11. Si 'parent' est toujours NULL, la boucle n'a jamais tourné : l'arbre était donc vide au départ
+        return nouveau;   // 12. Le nouveau nœud devient alors la nouvelle racine de l'arbre                   
     }
     
-    if (moy_nouveau < moyenne_etudiant(&parent->e))
+    if (moy_nouveau < moyenne_etudiant(&parent->e)) //On rattache finalement le nouveau nœud à gauche ou à droite du 'parent' trouvé
         parent->gauche = nouveau;
     else
         parent->droit = nouveau;
-    return a;
+    return a;//return arbre puisque elle n est pas vide 
 }
 
 
@@ -68,7 +72,7 @@ int rechercher_abr(NoeudABR *a, float moyenne)
 }
 
 
-int compter_abr(NoeudABR *a, float moyenne)
+int compter_abr(NoeudABR *a, float moyenne)//: Renvoie le nombre exact d'étudiants dans l'arbre ayant une moyenne égale à moyenne
 {
     
     int nb = 0;
@@ -86,7 +90,7 @@ int compter_abr(NoeudABR *a, float moyenne)
     }
     return nb;
 }
-NoeudABR *minimum_abr(NoeudABR *racine)
+NoeudABR *minimum_abr(NoeudABR *racine)//Retourne un pointeur vers le nœud contenant la plus petite moyenne à partir de racine.
 {
     while (racine->gauche != NULL){
         racine = racine->gauche;
@@ -94,23 +98,24 @@ NoeudABR *minimum_abr(NoeudABR *racine)
     return racine;
 }
 
-static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)
+static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)//function prive puisque statique 
 {
     if (a == NULL){
-        return NULL;
+        return NULL;// Cas de base : moyenne introuvable
+
     }
     float moy_courant=moyenne_etudiant(&a->e);
     if (moyenne < moy_courant) {
-        a->gauche = supprimer_moyenne(a->gauche, moyenne, supprime);
-    } else if (moyenne>moy_courant ) {a->droit=supprimer_moyenne(a->droit,moyenne,supprime);} 
+        a->gauche = supprimer_moyenne(a->gauche, moyenne, supprime);//cherche a gauche 
+    } else if (moyenne>moy_courant ) {a->droit=supprimer_moyenne(a->droit,moyenne,supprime);}//cherche a droit 
     else {
-        *supprime = 1;
+        *supprime = 1;//valeur trouvee signal de supprision 
 
-        if (a->gauche == NULL && a->droit == NULL) {
+        if (a->gauche == NULL && a->droit == NULL) {// cass 1 le noud n a pas de filles ,est ce que est une feille 
             free(a);
             return NULL;
         }
-        if (a->gauche == NULL) {
+        if (a->gauche == NULL) {//un seul fils 
             NoeudABR *fils = a->droit;
             free(a);
             return fils;
@@ -120,8 +125,8 @@ static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)
             free(a);
             return fils;
         }
-        NoeudABR *succ = minimum_abr(a->droit);
-        int inutile = 0;
+        NoeudABR *succ = minimum_abr(a->droit);//cas 3 le node a deux fils 
+        int inutile = 0;//paramètre fictif
         a->e = succ->e;
         
         a->droit = supprimer_moyenne(a->droit, moyenne_etudiant(&succ->e), &inutile);
@@ -129,9 +134,9 @@ static NoeudABR *supprimer_moyenne(NoeudABR *a, float  moyenne, int *supprime)
     return a;
 }
 
-NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime)
+NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime)//la suppression d'un étudiant ayant la moyenne demandée dans l'arbre.
 {
-    *supprime = 0;
+    *supprime = 0;//Initialisation du témoin
     return supprimer_moyenne(a, moyenne, supprime);
 }
 
@@ -145,13 +150,13 @@ void afficher_croissant_abr(NoeudABR *a)
     afficher_croissant_abr(a->droit);
 }
 
-int parcours_croissant_abr(NoeudABR *a, etudiant *tab)
+int parcours_croissant_abr(NoeudABR *a, etudiant *tab)//copier les etudiant dans le taboeu deja trie par order croissante de moyenne 
 {
     int n;
 
     if (a == NULL){
         return 0;}
-    n = parcours_croissant_abr(a->gauche, tab);
+    n = parcours_croissant_abr(a->gauche, tab);//les moyenne plus petit ,et n récupère le nombre exact d'étudiants déjà placés
     tab[n] = a->e;
     n++;
     n += parcours_croissant_abr(a->droit, tab + n);
@@ -161,9 +166,9 @@ int parcours_croissant_abr(NoeudABR *a, etudiant *tab)
 
 static void topk_rec(NoeudABR *a, int k, int *compte)
 {
-    if (a == NULL || *compte >= k)
+    if (a == NULL || *compte >= k)//si arbre est vide ou si on deja afficher k etudiant 
         return;
-    topk_rec(a->droit, k, compte);
+    topk_rec(a->droit, k, compte);//logicement les moyenne les plus grand a droite 
     if (*compte < k) {
         afficher_etudiant(&a->e);
         (*compte)++;
@@ -173,7 +178,7 @@ static void topk_rec(NoeudABR *a, int k, int *compte)
 
 void topk_abr(NoeudABR *a, int k)
 {
-    int compte = 0;
+    int compte = 0;//compte le nombre d etudiant deja afficher 
 
     topk_rec(a, k, &compte);
 }

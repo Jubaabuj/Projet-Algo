@@ -6,7 +6,7 @@
 #include <stdlib.h>
 
  // (ABR) indexé sur la moyenne générale.
-// Clé = somme des 5 notes (entier) = 5 x moyenne. Comparaison exacte,
+
  //Moyennes identiques : les doublons vont dans le sous-arbre DROIT.
     //Invariant : gauche < cle <= droit.
  
@@ -39,7 +39,7 @@ NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime);
 // moyenne croissante (parcours infixe)
 void afficher_croissant_abr(NoeudABR *a);
 
- //reemplir et return le nimbre  d element copies 
+ //reemplir et return le nombre  d element copies 
 int  parcours_croissant_abr(NoeudABR *a, etudiant *tab);
 
 

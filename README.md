@@ -120,6 +120,12 @@ Chaque espace structure propose : ajouter un étudiant aléatoire, afficher les
 
 Les options sont saisies au clavier sous forme de numéros.
 
+L'affichage utilise des encadrés ASCII et, lorsque le terminal le permet,
+quelques couleurs ANSI. Il fonctionne dans les terminaux Unix classiques et
+dans Windows Terminal (UTF-8 et séquences ANSI activées automatiquement si
+possible). Les couleurs sont désactivées pour les sorties redirigées, les
+terminaux `dumb`, ou lorsque la variable `NO_COLOR` est définie.
+
 ## Graphes
 
 L'option **4. Comparer les approches** mesure les trois structures sur cinq

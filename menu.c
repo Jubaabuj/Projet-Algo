@@ -8,6 +8,11 @@
  *
  * All data access goes through the annuaire API; this file only handles
  * console input/output. There is exactly one shared Annuaire instance.
+ *
+ * Presentation is deliberately portable: colors are used only when the
+ * terminal supports ANSI escapes, borders are plain ASCII, and Windows
+ * consoles are configured for UTF-8 and virtual-terminal processing when
+ * available. Output redirected to a file or pipe contains no escape codes.
  */
 
 #include <stdio.h>
@@ -15,31 +20,149 @@
 #include <string.h>
 #include <time.h>
 
+#ifdef _WIN32
+  #include <windows.h>
+  #ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+    #define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+  #endif
+#else
+  #include <unistd.h>
+#endif
+
 #include "etudiant.h"
 #include "annuaire.h"
 #include "graph.h"
 #include "menu.h"
 
 #define LIGNE 64
+#define LARGEUR_BLOC 62
 
 static Annuaire ann;   /* Shared container: one list, one array, one BST. */
 
+/* True only for an interactive terminal, never for a redirected output. */
+static int interactif;
+
+/* Color/style strings. They stay empty on unsupported terminals. */
+static const char *C_RESET = "";
+static const char *C_GRAS = "";
+static const char *C_FAIBLE = "";
+static const char *C_CYAN = "";
+static const char *C_JAUNE = "";
+static const char *C_VERT = "";
+static const char *C_ROUGE = "";
+
+/*
+ * activer_couleurs — enable ANSI styles for this run.
+ * Called only after terminal support has been established. The NO_COLOR
+ * environment variable always disables styling.
+ */
+static void activer_couleurs(void) {
+    if (getenv("NO_COLOR") != NULL) return;
+    C_RESET = "\033[0m";
+    C_GRAS = "\033[1m";
+    C_FAIBLE = "\033[2m";
+    C_CYAN = "\033[36m";
+    C_JAUNE = "\033[33m";
+    C_VERT = "\033[32m";
+    C_ROUGE = "\033[31m";
+}
+
+/*
+ * configurer_terminal — detect terminal capabilities once at startup.
+ *
+ * On Windows, GetConsoleMode identifies a real console and
+ * ENABLE_VIRTUAL_TERMINAL_PROCESSING enables ANSI support on recent
+ * versions (including Windows Terminal). Older consoles simply get no color.
+ * SetConsoleOutputCP(CP_UTF8) makes accented text display correctly.
+ * On POSIX, ANSI is enabled for a TTY unless TERM=dumb.
+ */
+static void configurer_terminal(void) {
+#ifdef _WIN32
+    HANDLE sortie = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD mode = 0;
+
+    interactif = (sortie != INVALID_HANDLE_VALUE &&
+                  GetConsoleMode(sortie, &mode));
+    if (interactif) {
+        SetConsoleOutputCP(CP_UTF8);
+        if (SetConsoleMode(sortie, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING))
+            activer_couleurs();
+    }
+#else
+    const char *term = getenv("TERM");
+
+    interactif = isatty(STDOUT_FILENO);
+    if (interactif && (term == NULL || strcmp(term, "dumb") != 0))
+        activer_couleurs();
+#endif
+}
+
 /*
  * clear_screen — clear the terminal and move the cursor to the top-left.
- * Uses ANSI escape sequences, which are supported by virtually all terminals.
+ * Uses cls on Windows and ANSI elsewhere. Does nothing when output is
+ * redirected, so scripted runs stay readable.
  */
-void clear_screen(void) { printf("\033[2J\033[H"); }
+void clear_screen(void) {
+    if (!interactif) return;
+#ifdef _WIN32
+    system("cls");
+#else
+    printf("\033[2J\033[H");
+#endif
+}
+
+/*
+ * largeur_affichee — number of terminal columns used by a UTF-8 string.
+ * Counts code points by skipping UTF-8 continuation bytes, which keeps box
+ * borders aligned even with accented French text.
+ */
+static int largeur_affichee(const char *s) {
+    int n = 0;
+    for (; *s != '\0'; s++)
+        if (((unsigned char)*s & 0xC0) != 0x80) n++;
+    return n;
+}
+
+/* ligne_bloc — print one horizontal border in the accent color. */
+static void ligne_bloc(void) {
+    int i;
+    printf("%s+", C_CYAN);
+    for (i = 0; i < LARGEUR_BLOC - 2; i++) putchar('-');
+    printf("+%s\n", C_RESET);
+}
+
+/*
+ * titre_bloc — print a short title inside an ASCII frame.
+ * ASCII borders (+, -, |) are used for compatibility with every terminal;
+ * only the color is optional. The title itself is bold.
+ */
+static void titre_bloc(const char *texte) {
+    int i;
+    int n = largeur_affichee(texte);
+
+    ligne_bloc();
+    printf("%s|%s %s%s%s", C_CYAN, C_RESET, C_GRAS, texte, C_RESET);
+    for (i = n + 3; i < LARGEUR_BLOC; i++) putchar(' ');
+    printf("%s|%s\n", C_CYAN, C_RESET);
+    ligne_bloc();
+}
+
+/* erreur / succes — consistently colored one-line status messages. */
+static void erreur(const char *msg) { printf("%s%s%s\n", C_ROUGE, msg, C_RESET); }
+static void succes(const char *msg) { printf("%s%s%s\n", C_VERT, msg, C_RESET); }
 
 /*
  * lire — read one line of user input into buf.
  *
  * Parameters: invite — prompt printed first (no newline); buf — destination;
  *             n — buffer size in bytes.
- * Effects: strips the trailing newline/carriage return. On EOF the buffer is
- *          set to an empty string instead of looping forever.
+ * Effects: strips the trailing newline/carriage return and flushes stdout so
+ *          the prompt appears immediately on every terminal. On EOF the
+ *          buffer is set to an empty string instead of looping forever.
  */
 static void lire(const char *invite, char *buf, int n) {
-    printf("%s", invite);
+    printf("%s%s%s", C_JAUNE, invite, C_RESET);
+    fflush(stdout);
     if (fgets(buf, n, stdin) == NULL) buf[0] = '\0';
     else buf[strcspn(buf, "\r\n")] = '\0';
 }
@@ -72,9 +195,10 @@ static float lire_moyenne(const char *invite) {
  */
 static void ajouter(Structure s) {
     etudiant *e = generer_etudiant();
-    if (e == NULL) { printf("Allocation impossible.\n"); return; }
+    if (e == NULL) { erreur("Allocation impossible."); return; }
     ann_ajoute(&ann, s, *e);
-    printf("Ajouté : moyenne %.2f.\n", moyenne_etudiant(e));
+    printf("%sAjouté :%s moyenne %.2f.\n", C_VERT, C_RESET,
+           moyenne_etudiant(e));
     free(e);
 }
 
@@ -93,6 +217,8 @@ static void afficher(Structure s) {
     buf = malloc((size_t)n * sizeof *buf);
     if (buf == NULL) return;
     n = ann_liste(&ann, s, buf, n);
+    printf("%s  #  Nom             Prénom          Moyenne%s\n",
+           C_FAIBLE, C_RESET);
     for (i = 0; i < n; i++)
         printf("%2d. %-14s %-14s moyenne %.2f\n", i + 1, buf[i].nom,
                buf[i].prenom, moyenne_etudiant(&buf[i]));
@@ -111,25 +237,31 @@ static void espace(Structure s) {
     int choix;
 
     do {
-        printf("\n--- %s ---\n"
-               " 1. Ajouter un étudiant (aléatoire)\n"
-               " 2. Afficher les étudiants\n"
-               " 3. Rechercher une moyenne\n"
-               " 4. Supprimer une moyenne\n"
-               " 5. Retour au menu principal\n", ann_nom(s));
+        clear_screen();
+        printf("\n");
+        titre_bloc(ann_nom(s));
+        printf("%s 1.%s Ajouter un étudiant (aléatoire)\n"
+               "%s 2.%s Afficher les étudiants\n"
+               "%s 3.%s Rechercher une moyenne\n"
+               "%s 4.%s Supprimer une moyenne\n"
+               "%s 5.%s Retour au menu principal\n",
+               C_JAUNE, C_RESET, C_JAUNE, C_RESET, C_JAUNE, C_RESET,
+               C_JAUNE, C_RESET, C_JAUNE, C_RESET);
         choix = lire_entier("Votre choix : ");
         if (choix == 1) ajouter(s);
         else if (choix == 2) afficher(s);
         else if (choix == 3) {
             float m = lire_moyenne("Moyenne à chercher : ");
             etudiant *e = ann_chercher(&ann, s, m);
-            if (e == NULL) printf("Introuvable.\n");
+            if (e == NULL) erreur("Introuvable.");
             else afficher_etudiant(e);
         } else if (choix == 4) {
             float m = lire_moyenne("Moyenne à supprimer : ");
-            if (ann_trouve(&ann, s, m)) { ann_supprime(&ann, s, m); printf("Supprimé.\n"); }
-            else printf("Introuvable.\n");
-        } else if (choix != 5) printf("Choix invalide.\n");
+            if (ann_trouve(&ann, s, m)) {
+                ann_supprime(&ann, s, m);
+                succes("Supprimé.");
+            } else erreur("Introuvable.");
+        } else if (choix != 5) erreur("Choix invalide.");
     } while (choix != 5);
 }
 
@@ -150,12 +282,15 @@ static void afficher_complexites(void) {
     };
     int i;
 
-    printf("\nComplexités théoriques (h = hauteur de l'ABR)\n");
-    printf(" %-14s %-9s %-9s %s\n", "Opération", "Liste", "Tableau", "ABR");
+    printf("\n");
+    titre_bloc("Complexités théoriques");
+    printf("%s %-14s %-9s %-9s %s%s\n", C_JAUNE, "Opération", "Liste",
+           "Tableau", "ABR", C_RESET);
     for (i = 0; i < 5; i++)
         printf(" %-14s %-9s %-9s %s\n", lignes[i][0], lignes[i][1],
                lignes[i][2], lignes[i][3]);
-    printf(" h : O(log n) si l'arbre est équilibré, O(n) au pire.\n");
+    printf("%s h : O(log n) si l'arbre est équilibré, O(n) au pire.%s\n",
+           C_FAIBLE, C_RESET);
 }
 
 /*
@@ -169,12 +304,13 @@ static void afficher_complexites(void) {
 static void mesurer(void) {
     int n;
 
+    clear_screen();
     afficher_complexites();
     n = lire_entier("Taille maximale (1 à 1000000) : ");
-    if (n < 1 || n > MAX_ETUDIANTS) { printf("Taille invalide.\n"); return; }
+    if (n < 1 || n > MAX_ETUDIANTS) { erreur("Taille invalide."); return; }
     afficher_graphes(n);
-    printf("Fichiers écrits : mesures.dat, mesures.gp.\n");
-    printf("Courbes : gnuplot mesures.gp\n");
+    succes("Fichiers écrits : mesures.dat, mesures.gp.");
+    printf("%sCourbes : gnuplot mesures.gp%s\n", C_FAIBLE, C_RESET);
 }
 
 /*
@@ -183,31 +319,38 @@ static void mesurer(void) {
  */
 int menu(void) {
     clear_screen();
-    printf("\n  1. Utiliser la liste chaînée\n"
-           "  2. Utiliser le tableau trié\n"
-           "  3. Utiliser l'arbre binaire de recherche\n"
-           "  4. Comparer les approches\n"
-           "  5. Quitter\n");
+    titre_bloc("PROJET-ALGO - Gestionnaire d'annuaire");
+    printf("%sChoisissez une structure ou une action :%s\n\n",
+           C_FAIBLE, C_RESET);
+    printf("%s 1.%s Utiliser la liste chaînée\n"
+           "%s 2.%s Utiliser le tableau trié\n"
+           "%s 3.%s Utiliser l'arbre binaire de recherche\n"
+           "%s 4.%s Comparer les approches\n"
+           "%s 5.%s Quitter\n\n",
+           C_JAUNE, C_RESET, C_JAUNE, C_RESET, C_JAUNE, C_RESET,
+           C_JAUNE, C_RESET, C_JAUNE, C_RESET);
     return lire_entier("Votre choix : ");
 }
 
 /*
  * lancer_menu — application main loop.
  *
- * Effects: seeds the random generator, initializes the shared Annuaire, and
- *          repeats: show menu -> dispatch to a structure submenu or the
- *          benchmark -> until the user picks 5. Frees all data on exit.
+ * Effects: configures terminal capabilities, seeds the random generator,
+ *          initializes the shared Annuaire, and repeats: show menu ->
+ *          dispatch to a structure submenu or the benchmark -> until the
+ *          user picks 5. Frees all data on exit.
  */
 void lancer_menu(void) {
     int choix;
 
+    configurer_terminal();
     srand((unsigned)time(NULL));
     ann_init(&ann);
     do {
         choix = menu();
         if (choix >= 1 && choix <= 3) espace((Structure)(choix - 1));
         else if (choix == 4) mesurer();
-        else if (choix != 5) printf("Choix invalide.\n");
+        else if (choix != 5) erreur("Choix invalide.");
     } while (choix != 5);
 
     ann_libere(&ann);

@@ -21,12 +21,12 @@
 
 #define LIGNE 64
 #define LARGEUR_BLOC 62
-#define PAUSE_SECONDES 2   /* auto-clear delay */
 
 static Annuaire ann;   /* one list, one array, one BST */
 
-/* true only for an interactive terminal */
+/* interactive terminal; ansi tells whether escape sequences are supported */
 static int interactif;
+static int ansi;
 
 /* style strings, empty when unsupported */
 static const char *C_RESET = "";
@@ -59,26 +59,32 @@ static void configurer_terminal(void) {
                   GetConsoleMode(sortie, &mode));
     if (interactif) {
         SetConsoleOutputCP(CP_UTF8);
-        if (SetConsoleMode(sortie, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING))
+        if (SetConsoleMode(sortie, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING)) {
+            ansi = 1;
             activer_couleurs();
+        }
     }
 #else
     const char *term = getenv("TERM");
 
     interactif = isatty(STDOUT_FILENO);
-    if (interactif && (term == NULL || strcmp(term, "dumb") != 0))
+    if (interactif && (term == NULL || strcmp(term, "dumb") != 0)) {
+        ansi = 1;
         activer_couleurs();
+    }
 #endif
 }
 
-/* clear the terminal; no-op when output is redirected */
+/* clear the visible screen; no-op unless a capable terminal is present */
 void clear_screen(void) {
     if (!interactif) return;
 #ifdef _WIN32
-    system("cls");
+    if (!ansi) { system("cls"); return; }
 #else
-    printf("\033[2J\033[H");
+    if (!ansi) return;
 #endif
+    printf("\033[2J\033[H");
+    fflush(stdout);
 }
 
 /* display width of a UTF-8 string (code point count) */
@@ -133,24 +139,6 @@ static float lire_moyenne(const char *invite) {
     return (float)atof(buf);
 }
 
-/* automatic 2 s pause so results stay visible (skipped if redirected) */
-static void pause_console(void) {
-    if (!interactif) return;
-    fflush(stdout);
-#ifdef _WIN32
-    Sleep(PAUSE_SECONDES * 1000);
-#else
-    sleep(PAUSE_SECONDES);
-#endif
-}
-
-/* wait for Enter; used after screens with info to read */
-static void pause_entree(void) {
-    char buf[LIGNE];
-    if (!interactif) return;
-    lire("\nAppuyez sur Entrée pour continuer...", buf, sizeof buf);
-}
-
 static void ajouter(Structure s) {
     etudiant *e = generer_etudiant();
     if (e == NULL) { erreur("Allocation impossible."); return; }
@@ -182,7 +170,6 @@ static void espace(Structure s) {
     int choix;
 
     do {
-        clear_screen();
         printf("\n");
         titre_bloc(ann_nom(s));
         printf("%s 1.%s Ajouter un étudiant (aléatoire)\n"
@@ -206,10 +193,8 @@ static void espace(Structure s) {
                 ann_supprime(&ann, s, m);
                 succes("Supprimé.");
             } else erreur("Introuvable.");
-        } else if (choix != 5) erreur("Choix invalide.");
-        /* info screens wait for Enter, quick ones auto-clear */
-        if (choix == 2 || choix == 3) pause_entree();
-        else if (choix != 5) pause_console();
+        } else if (choix == 5) clear_screen();
+        else erreur("Choix invalide.");
     } while (choix != 5 && !feof(stdin));
 }
 
@@ -238,7 +223,6 @@ static void afficher_complexites(void) {
 /* option 4: complexity table + benchmark, writes mesures.dat/.gp */
 static void mesurer(void) {
     int n;
-    clear_screen();
     afficher_complexites();
     n = lire_entier("Taille maximale (1 à 10000) : ");
     if (n < 1 || n > MAX_ETUDIANTS) { erreur("Taille invalide."); return; }
@@ -249,7 +233,7 @@ static void mesurer(void) {
 
 /* print the main menu, return the choice */
 int menu(void) {
-    clear_screen();
+    printf("\n");
     titre_bloc("PROJET-ALGO - Gestionnaire d'annuaire");
     printf("%sChoisissez une structure ou une action :%s\n\n",
            C_FAIBLE, C_RESET);
@@ -270,11 +254,16 @@ void lancer_menu(void) {
     configurer_terminal();
     srand((unsigned)time(NULL));
     ann_init(&ann);
+    clear_screen();   /* fresh screen at startup */
     do {
         choix = menu();
-        if (choix >= 1 && choix <= 3) espace((Structure)(choix - 1));
-        else if (choix == 4) { mesurer(); pause_entree(); }
-        else if (choix != 5) { erreur("Choix invalide."); pause_console(); }
+        if (choix >= 1 && choix <= 3) {
+            clear_screen();   /* fresh screen when switching structure */
+            espace((Structure)(choix - 1));
+        } else if (choix == 4) {
+            clear_screen();
+            mesurer();
+        } else if (choix != 5) erreur("Choix invalide.");
     } while (choix != 5 && !feof(stdin));
 
     ann_libere(&ann);

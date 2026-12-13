@@ -139,6 +139,8 @@ void ann_supprime(Annuaire *an, Structure s, float moy) {
     }
 }
 
+/* reverse in-order, stops after k: O(h + k) */
+/* interactive top-k (menu option 5) */
 void ann_topk(Annuaire *an, Structure s) {
 
     if (s == STR_LISTE) {
@@ -149,13 +151,38 @@ void ann_topk(Annuaire *an, Structure s) {
         topk_abr(an->a);
     }
 }
+
+/* reverse in-order, stops after k: O(h + k) */
+static void topk_noeuds(NoeudABR *a, int k, int *n, etudiant *out) {
+    if (a == NULL || *n >= k) return;
+    topk_noeuds(a->droit, k, n, out);
+    if (*n < k) out[(*n)++] = a->e;
+    topk_noeuds(a->gauche, k, n, out);
+}
+
+/* same algorithm as ann_topk, without I/O; out must hold k students */
+int ann_topk_n(Annuaire *an, Structure s, int k, etudiant *out) {
+    int n = 0, i;
+    liste *p;
+
+    if (k <= 0) return 0;
+    if (s == STR_LISTE) {
+        trier_liste_decroissant(an->l);
+        for (p = an->l; p != NULL && n < k; p = p->suivant) out[n++] = *p->e;
+    } else if (s == STR_TABLEAU) {
+        for (i = an->t.taille - 1; i >= 0 && n < k; i--) out[n++] = an->t.E[i];
+    } else {
+        topk_noeuds(an->a, k, &n, out);
+    }
+    return n;
+}
 void ann_alea(Annuaire *an, Structure s) {
 
     if (s == STR_LISTE) {
         an->l=generer_liste_etudiant(an->l);
     } else if (s == STR_TABLEAU) {
         AleaTaB(&(an->t));
-        
+
     } else {
         an->a=generer_abr_etudiant(an->a);
     }

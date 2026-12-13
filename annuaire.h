@@ -31,5 +31,6 @@ bool ann_trouve(Annuaire *an, Structure s, float moy);
 void ann_supprime(Annuaire *an, Structure s, float moy);  /* first match, no-op if absent */
 void ann_topk(Annuaire *an, Structure s);  
 void ann_alea(Annuaire *an, Structure s);       
-
+void ann_topk(Annuaire *an, Structure s);                          /* interactif (menu) */
+int ann_topk_n(Annuaire *an, Structure s, int k, etudiant *out);   /* silencieux (benchmark) */
 #endif

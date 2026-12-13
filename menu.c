@@ -231,7 +231,7 @@ static void afficher_complexites(void) {
 static void mesurer(void) {
     int n;
     afficher_complexites();
-    n = lire_entier("Taille maximale (1 à 10000) : ");
+    n = lire_entier("Taille maximale (1 à 100000) : ");
     if (n < 1 || n > MAX_ETUDIANTS) { erreur("Taille invalide."); return; }
     afficher_graphes(n);
     succes("Fichiers écrits : mesures.dat, mesures.gp.");

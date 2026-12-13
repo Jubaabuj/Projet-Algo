@@ -23,7 +23,7 @@ void trier_etudiants(etudiant *tab, int n);  /* bubble sort, ascending average *
 void afficher_etudiant(etudiant *e);
 Sexe saisir_sexe(); 
 etudiant * ajouteetudiant();                   /* re-prompts until M or F */
-void generernom(char mot[]);           /* random name, length 10-49 */
+void generernom(char *nomfichier, char *resultat);          /* random name, length 10-49 */
 etudiant* generer_etudiant();          /* random student; caller frees */
 
 #endif

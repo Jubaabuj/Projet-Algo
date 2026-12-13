@@ -19,6 +19,6 @@ void afficher_liste_trie(liste *l);
 void trier_liste_decroissant(liste *l);          /* descending, O(n^2) */
 void afficher_k_meilleur_etudiant(liste *l);
 void detruire_liste(liste **l);                  /* frees nodes + students */
-liste *generer_liste_etudiant(liste *l, int n);
+liste *generer_liste_etudiant(liste *l);
 
 #endif

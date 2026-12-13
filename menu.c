@@ -173,33 +173,36 @@ static void espace(Structure s) {
         printf("\n");
         titre_bloc(ann_nom(s));
         printf("%s 1.%s Ajouter un étudiant (aléatoire)\n"
-               "%s 2.%s Afficher les étudiants\n"
-               "%s 3.%s Rechercher une moyenne\n"
-               "%s 4.%s Afficher les N meilleur etudiants (top-k)\n"
-               "%s 5.%s Supprimer une moyenne\n"
-               "%s 6.%s Retour au menu principal\n",
+               "%s 2.%s generer n etudiant(aleatoire)\n"
+               "%s 3.%s Afficher les étudiants\n"
+               "%s 4.%s Rechercher une moyenne\n"
+               "%s 5.%s Afficher les N meilleur etudiants (top-k)\n"
+               "%s 6.%s Supprimer une moyenne\n"
+               "%s 7.%s Retour au menu principal\n",
                C_JAUNE, C_RESET, C_JAUNE, C_RESET, C_JAUNE, C_RESET,
-               C_JAUNE, C_RESET, C_JAUNE, C_RESET, C_JAUNE, C_RESET);
+               C_JAUNE, C_RESET, C_JAUNE, C_RESET, C_JAUNE, C_RESET, C_JAUNE, C_RESET);
         choix = lire_entier("Votre choix : ");
         if (choix == 1) ajouter(s);
-        else if (choix == 2) afficher(s);
-        else if (choix == 3) {
+        else if (choix == 2) ann_alea(&ann ,s);
+        
+        else if (choix == 3) afficher(s);
+        else if (choix == 4) {
             float m = lire_moyenne("Moyenne à chercher : ");
             etudiant *e = ann_chercher(&ann, s, m);
             if (e == NULL) erreur("Introuvable.");
             else afficher_etudiant(e);
-        } else if(choix == 4){
+        } else if(choix == 5){
             ann_topk(&ann, s);
         }
-        else if (choix == 5) {
+        else if (choix == 6) {
             float m = lire_moyenne("Moyenne à supprimer : ");
             if (ann_trouve(&ann, s, m)) {
                 ann_supprime(&ann, s, m);
                 succes("Supprimé.");
             } else erreur("Introuvable.");
-        } else if (choix == 6) clear_screen();
+        } else if (choix == 7) clear_screen();
         else erreur("Choix invalide.");
-    } while (choix != 6 && !feof(stdin));
+    } while (choix != 7 && !feof(stdin));
 }
 
 /* theoretical O() table */

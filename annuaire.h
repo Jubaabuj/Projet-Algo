@@ -29,6 +29,7 @@ int ann_liste(Annuaire *an, Structure s, etudiant *buf, int cap);  /* copy up to
 etudiant *ann_chercher(Annuaire *an, Structure s, float moy);      /* borrowed pointer, NULL if absent */
 bool ann_trouve(Annuaire *an, Structure s, float moy);
 void ann_supprime(Annuaire *an, Structure s, float moy);  /* first match, no-op if absent */
-void ann_topk(Annuaire *an, Structure s);         
+void ann_topk(Annuaire *an, Structure s);  
+void ann_alea(Annuaire *an, Structure s);       
 
 #endif

@@ -236,3 +236,25 @@ NoeudABR *construire_abr_equilibre(etudiant *tab, int n)
 {
     return equilibre_rec(NULL, tab, 0, n - 1);
 }
+
+NoeudABR *generer_abr_etudiant(NoeudABR *a) {
+    int n, ok;
+    printf("Donner le nombre d'etudiants a generer : ");
+    
+    do {
+        ok = (scanf("%d", &n) == 1 && n > 0);
+        if (!ok) {
+            printf("Numero invalide !\n");
+        }
+        vider();
+    } while (!ok);
+
+    for (int i = 0; i < n; i++) {
+        etudiant *w=generer_etudiant();
+        a = inserer_abr(a, *w);
+        free(w);
+    }
+    
+    return a;
+}
+

@@ -179,7 +179,15 @@ void detruire_liste(liste **l){
 }
 
 /* n tail appends: O(n^2) worst case */
-liste *generer_liste_etudiant(liste *l, int n){
+liste *generer_liste_etudiant(liste *l){
+    int n;
+    printf("Donner le nombre d'etudiant a generer : ");
+    int ok;
+        do {
+            ok = scanf("%d", &n) == 1 && n > 0;
+            if(!ok) printf("Numero invalide !\n");
+            vider();
+        }while(!ok);
     while(n>0){
         l=ajouter_liste(l ,generer_etudiant());
         n--;

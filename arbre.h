@@ -24,5 +24,6 @@ int  hauteur_abr(NoeudABR *a);                              /* O(n) */
 int  taille_abr(NoeudABR *a);                               /* O(n) */
 void detruit_arbre(NoeudABR *a);
 NoeudABR *construire_abr_equilibre(etudiant *tab, int n);   /* from sorted array */
+NoeudABR *generer_abr_etudiant(NoeudABR *a);
 
 #endif

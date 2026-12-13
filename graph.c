@@ -19,13 +19,6 @@ typedef struct {
     double memoire[3];
 } Mesure;
 
-/* qsort comparator, ascending average */
-static int comparer_moyennes(const void *a, const void *b) {
-    float x = moyenne_etudiant((etudiant *)a);
-    float y = moyenne_etudiant((etudiant *)b);
-    return (x > y) - (x < y);
-}
-
 /* elapsed ms since debut */
 static double ms(clock_t debut) {
     return (double)(clock() - debut) * 1000.0 / (double)CLOCKS_PER_SEC;
@@ -42,7 +35,7 @@ static void mesurer_point(etudiant *jeu, int n, int k, Mesure *m) {
     sous = malloc((size_t)k * sizeof *sous);
     if (sous == NULL) return;
     for (i = 0; i < k; i++) sous[i] = jeu[i];
-    qsort(sous, (size_t)k, sizeof *sous, comparer_moyennes);
+    trier_etudiants(sous, k);
 
     /* untimed setup */
     ann_init(&an);

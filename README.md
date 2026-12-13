@@ -129,7 +129,7 @@ terminaux `dumb`, ou lorsque la variable `NO_COLOR` est définie.
 ## Graphes
 
 L'option **4. Comparer les approches** mesure les trois structures sur cinq
-tailles réparties jusqu'à la taille maximale demandée (jusqu'à 1 000 000
+tailles réparties jusqu'à la taille maximale demandée (jusqu'à 10 000
 étudiants), puis écrit deux fichiers dans le dossier courant :
 
 - `mesures.dat` — une ligne par taille mesurée, avec les temps moyens par

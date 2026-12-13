@@ -1,17 +1,9 @@
 /* annuaire.c — dispatcher over the three structures (no algorithms here). */
 
 #include <stdbool.h>
-#include <stdio.h>
 #include <stdlib.h>
 
 #include "annuaire.h"
-
-/* qsort comparator, ascending average */
-static int comparer_moyennes(const void *a, const void *b) {
-    float x = moyenne_etudiant((etudiant *)a);
-    float y = moyenne_etudiant((etudiant *)b);
-    return (x > y) - (x < y);
-}
 
 void ann_init(Annuaire *an) {
     an->l = NULL;
@@ -101,7 +93,7 @@ int ann_liste(Annuaire *an, Structure s, etudiant *buf, int cap) {
     } else {
         n = collecter(an->a, buf, cap);
     }
-    qsort(buf, (size_t)n, sizeof *buf, comparer_moyennes);
+    trier_etudiants(buf, n);
     return n;
 }
 

@@ -18,6 +18,23 @@ float moyenne_etudiant(etudiant * e){
     return lroundf(m * 100) / 100.0;
 }
 
+/* bubble sort ascending by average */
+void trier_etudiants(etudiant *tab, int n){
+    int i, j;
+    for (i = 0; i < n - 1; i++) {
+        int echange = 0;
+        for (j = 0; j < n - 1 - i; j++) {
+            if (moyenne_etudiant(&tab[j]) > moyenne_etudiant(&tab[j + 1])) {
+                etudiant tmp = tab[j];
+                tab[j] = tab[j + 1];
+                tab[j + 1] = tmp;
+                echange = 1;
+            }
+        }
+        if (!echange) break;
+    }
+}
+
 void afficher_etudiant(etudiant *e){
     printf("nom de l'etudiant : %s \n", e->nom);
     printf("prenom de l'etudiant : %s \n", e->prenom);

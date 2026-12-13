@@ -240,7 +240,7 @@ static void mesurer(void) {
     int n;
     clear_screen();
     afficher_complexites();
-    n = lire_entier("Taille maximale (1 à 1000000) : ");
+    n = lire_entier("Taille maximale (1 à 10000) : ");
     if (n < 1 || n > MAX_ETUDIANTS) { erreur("Taille invalide."); return; }
     afficher_graphes(n);
     succes("Fichiers écrits : mesures.dat, mesures.gp.");

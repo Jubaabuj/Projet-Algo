@@ -57,7 +57,7 @@ The application provides a classic console menu (`menu.c`) where the user select
 | `arbre.c` | 229 | BST insertion, search, count, delete, traversal, height/size |
 | `annuaire.h` | 36 | Unified multi-structure container API (`Annuaire`) |
 | `annuaire.c` | 146 | Dispatcher and bulk loaders over the 3 structures |
-| `graph.h` | 14 | Measurement API and `MAX_ETUDIANTS` (1,000,000) |
+| `graph.h` | 14 | Measurement API and `MAX_ETUDIANTS` (10,000) |
 | `graph.c` | 148 | Benchmarking (100 reps across 5 sizes) and `mesures.dat`/`.gp` export |
 | `menu.h` | 13 | Console menu API |
 | `menu.c` | 113 | Interactive console menu and operation loops |

@@ -5,7 +5,6 @@
 #include<stdlib.h>
 #include<time.h>
 #include<math.h>
-
 #include"etudiant.h"
 
 /* average of the 5 grades, rounded to 2 decimals — the key used everywhere */
@@ -16,23 +15,6 @@ float moyenne_etudiant(etudiant * e){
     }
     float m = S/5.0;
     return lroundf(m * 100) / 100.0;
-}
-
-/* bubble sort ascending by average */
-void trier_etudiants(etudiant *tab, int n){
-    int i, j;
-    for (i = 0; i < n - 1; i++) {
-        int echange = 0;
-        for (j = 0; j < n - 1 - i; j++) {
-            if (moyenne_etudiant(&tab[j]) > moyenne_etudiant(&tab[j + 1])) {
-                etudiant tmp = tab[j];
-                tab[j] = tab[j + 1];
-                tab[j + 1] = tmp;
-                echange = 1;
-            }
-        }
-        if (!echange) break;
-    }
 }
 
 void afficher_etudiant(etudiant *e){
@@ -62,25 +44,22 @@ Sexe saisir_sexe(){
     return saisir_sexe();
 }
 
-etudiant * ajouteetudiant(){
-    etudiant *e= malloc(sizeof(etudiant));
-    if(e==NULL){
+etudiant * ajoutetudiant(char *nom, char *prenom, int age, Sexe sexe, float notes[5]) {
+    etudiant *e = malloc(sizeof(etudiant));
+    if (e == NULL) {
         return NULL;
     }
-    printf("saisir les informations des etudiant \n");
-    printf("nom :");
-    scanf("%s", e->nom);
-    printf("\nprenom :");
-    scanf("%s", e->prenom);
-    printf("\nage :");
-    scanf("%d",&e->age);
-    e->sexe=saisir_sexe();
-    for(int i=0; i<5; i++){
-        printf("\nNote %d :", i+1);
-        scanf("%f", &e->notes[i]);
+    strcpy(e->nom, nom);
+    strcpy(e->prenom, prenom);
+    e->age = age;
+    e->sexe = sexe;
+
+    for (int i = 0; i < 5; i++) {
+        e->notes[i] = notes[i];
     }
     return e;
 }
+
 
 /* random uppercase name, length 10-49 */
 void generernom(char *nomfichier, char * resultat){
@@ -91,7 +70,7 @@ void generernom(char *nomfichier, char * resultat){
     }
     int a = rand()%200;
     for(int i=0; i<=a; i++){
-        fscanf(f,"%s", resultat);  
+        fscanf(f,"%49s", resultat);  
     }
     fclose(f);     
 }

@@ -7,6 +7,7 @@
 #include"etudiant.h"
 #include"liste.h"
 #include"tableau.h"
+#include<math.h>
 
 liste * creeNoeud(etudiant *e){
     liste * l= malloc(sizeof(liste));
@@ -19,9 +20,14 @@ liste * creeNoeud(etudiant *e){
 }
 
 /* tail append: O(n) */
-liste * ajouter_liste(liste * l, etudiant *e){
+liste * ajouter_listemanu(liste * l,char *nom, char *prenom, int age, Sexe sexe, float notes[5]){
+    etudiant * e = ajoutetudiant(nom, prenom, age, sexe, notes);
+    if(e==NULL){
+        return l;
+    }
     liste * new = creeNoeud(e);
     if(new==NULL){
+        free(e);
         return l;
     }
     if (l==NULL){
@@ -37,30 +43,31 @@ liste * ajouter_liste(liste * l, etudiant *e){
 
 /* O(n) */
 bool etudiant_existe_l(liste * l, float val){
-    if(l== NULL){
-        return false;
-    }
     while(l!=NULL){
-        if(moyenne_etudiant(l->e)==val){
+        if(fabsf(moyenne_etudiant(l->e) - val) < 0.001f){
+            printf("l'etudiant existe bel et bien!\n");
             return true;
         }
         l=l->suivant;
     }
+    printf("letudiant n'existe pas\n");
     return false;
 }
 
 /* O(n) */
 int nombre_moyenne(liste * l, float val){
     if(l== NULL){
+        printf("\nla liste est vide donc ne contient aucune valeur");
         return 0;
     }
     int c=0;
     while(l!=NULL){
-        if(moyenne_etudiant(l->e)==val){
+        if(fabsf(moyenne_etudiant(l->e) - val) < 0.001f){
             c++;
         }
         l=l->suivant;
     }
+    printf("\nil y a %d dont la moyenne obtenu est %.2f\n", c, val);
     return c;
 }
 
@@ -69,7 +76,7 @@ liste * supprimer_etudiant(liste *l, float val){
     if(l==NULL){
         return NULL;
     }
-    if(moyenne_etudiant(l->e)==val){
+    if(fabsf(moyenne_etudiant(l->e) - val) < 0.001f){
         liste * nv = l->suivant;
         free(l->e);
         free (l);
@@ -77,16 +84,18 @@ liste * supprimer_etudiant(liste *l, float val){
 
     }
     liste * tmp = l;
-    while (tmp->suivant!=NULL && moyenne_etudiant(tmp->suivant->e)!=val){
+    while (tmp->suivant!=NULL && fabsf(moyenne_etudiant(tmp->suivant->e) - val) >= 0.001f){
          tmp=tmp->suivant;
    }
    if (tmp->suivant==NULL){
+    printf("etudiant inexistant\n");
     return l;
    }
    liste * tmp2 = tmp->suivant;
    tmp->suivant=tmp2->suivant;
    free(tmp2->e);
    free(tmp2);
+   printf("etudiant supprimer\n");
    return l;
 }
 
@@ -119,6 +128,7 @@ void afficher_liste_trie(liste *l){
     while (l!=NULL){
         printf("-----------------------\n");
         afficher_etudiant(l->e);
+        printf("\n");
         l=l->suivant;
     }
 }
@@ -147,22 +157,16 @@ void trier_liste_decroissant(liste *l){
 }
 
 /* k best students: O(n^2) */
-void afficher_k_meilleur_etudiant(liste *l){
-     int k,ok;
-     do {
-        printf("Combien de meilleurs etudiants afficher ? : ");
-        ok = scanf("%d", &k) == 1 && k > 0;
-        if (!ok) printf("Nombre invalide !\n");
-        vider();
-    } while (!ok);
+void afficher_k_meilleur_etudiant(liste *l, int k){
     if(l==NULL || k<=0){
         return;
     }
     trier_liste_decroissant(l);
-    printf("classement des etudiant");
+    printf("classement des etudiant\n");
     for(int i=0; i<k && l!=NULL; i++){
        printf("%d : ", i+1);
        afficher_etudiant(l->e);
+       printf("\n");
        l=l->suivant;
     }
 }
@@ -178,18 +182,29 @@ void detruire_liste(liste **l){
     }
 }
 
+liste * ajouter_listealea(liste * l,etudiant *e){
+    liste * new = creeNoeud(e);
+    if(new==NULL){
+        free(e);
+        return l;
+    }
+    if (l==NULL){
+        return new;
+    }
+    liste *tmp= l;
+    while(tmp->suivant!=NULL){
+          tmp=tmp->suivant;
+    }
+    tmp->suivant=new;
+    return l;
+}
+
 /* n tail appends: O(n^2) worst case */
-liste *generer_liste_etudiant(liste *l){
-    int n;
-    printf("Donner le nombre d'etudiant a generer : ");
-    int ok;
-        do {
-            ok = scanf("%d", &n) == 1 && n > 0;
-            if(!ok) printf("Numero invalide !\n");
-            vider();
-        }while(!ok);
-    while(n>0){
-        l=ajouter_liste(l ,generer_etudiant());
+liste *generer_liste_etudiant(liste *l, int n){
+    while (n > 0) {
+        etudiant *e = generer_etudiant();
+        if (e == NULL) break;
+        l = ajouter_listealea(l, e);
         n--;
     }
     return l;

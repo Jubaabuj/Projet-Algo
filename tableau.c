@@ -1,36 +1,18 @@
-/*
- * tableau.c — Dynamic array of students kept sorted by ascending average.
- *
- * Invariant: the elements E[0..taille-1] are always ordered by
- * moyenne_etudiant, which is what makes binary search (Dichotomie) valid.
- * Storage is by value inside a single heap buffer; the buffer grows with
- * realloc when it fills up.
- */
+/* tableau.c — dynamic array kept sorted by ascending average. */
 
 #include <stdio.h>
 #include <stdlib.h>
 
 #include "tableau.h"
 
-/*
- * vider — discard the rest of the current stdin line.
- * Used after scanf to avoid leftover characters polluting the next read.
- * Exits the program on EOF (legacy interactive behavior).
- */
+/* discard the rest of the stdin line */
 void vider() {
     int c;
     while ((c = getchar()) != '\n')
         if (c == EOF) exit(EXIT_FAILURE);
 }
 
-/*
- * InitTab — allocate the array's storage.
- *
- * Parameters: T — array to initialize; capacite — initial capacity
- *             (values below 1 are coerced to 1).
- * Returns: 1 on success, 0 on allocation failure (a message is printed).
- * Side effects: sets taille to 0 and capacite to the requested value.
- */
+/* allocate with initial capacity; returns 1 on success */
 int InitTab(TabEtu *T, int capacite) {
     if (capacite < 1) capacite = 1;
     T->E = malloc(capacite*sizeof*T->E);
@@ -43,16 +25,7 @@ int InitTab(TabEtu *T, int capacite) {
     return 1;
 }
 
-/*
- * InserTab — insert a student while preserving ascending average order.
- *
- * Parameters: T — target array; e — student to insert (by value).
- * Returns: 1 on success, 0 if a reallocation failed.
- * Implementation: doubles capacity when full, then shifts larger elements
- * one slot to the right and writes the student in its sorted position.
- * Complexity: O(n) worst case (shifting), O(1) amortized when appending
- * already-sorted input.
- */
+/* sorted insert (shift right): O(n) */
 int InserTab(TabEtu *T, etudiant e) {
     if (T->taille == T->capacite) {
         int n = T->capacite > 0 ? T->capacite * 2 : 1;
@@ -71,11 +44,7 @@ int InserTab(TabEtu *T, etudiant e) {
     return 1;
 }
 
-/*
- * AjoutTab — interactively read a full student record and insert it.
- * Prompts for name, first name, age, sex, and the 5 grades, validating each
- * field and re-prompting on invalid input.
- */
+/* interactive insert with validation */
 void AjoutTab(TabEtu *T) {
 
     etudiant e;
@@ -116,15 +85,7 @@ void AjoutTab(TabEtu *T) {
     if (!InserTab(T, e)) printf("Ajout impossible.\n");
 }
 
-/*
- * Dichotomie — binary search for an exact average.
- *
- * Parameters: T — sorted array; moy — target average;
- *             DebutMoy / FinMoy — outputs receiving the first and last
- *             indices of the duplicate range containing that average.
- * Returns: the index of one matching element, or -1 if absent.
- * Complexity: O(log n) for the search, plus O(d) to span d duplicates.
- */
+/* binary search; Debut/Fin receive the duplicate range */
 int Dichotomie(TabEtu *T, float moy, int *DebutMoy, int *FinMoy) {
     etudiant *Tab = T->E;
     int debut = 0;
@@ -150,11 +111,7 @@ int Dichotomie(TabEtu *T, float moy, int *DebutMoy, int *FinMoy) {
     return -1;
 }
 
-/*
- * RechTab — interactively search an average and print all matches.
- * Prompts for a value in [0, 20], runs Dichotomie, prints every student in
- * the duplicate range and the total count, or "not found".
- */
+/* interactive search, prints all matches */
 void RechTab(TabEtu *T) {
     float cible;
     printf("Moyenne a rechercher (10^2 apres virgule) : ");
@@ -175,11 +132,7 @@ void RechTab(TabEtu *T) {
     } else printf("Aucun etudiant trouver. \n");
 }
 
-/*
- * SuppTab — interactively delete one student by average.
- * Lists all students sharing the requested average, asks which numbered one
- * to delete, then shifts the tail left by one slot and decrements taille.
- */
+/* interactive delete by average */
 void SuppTab(TabEtu *T) {
 
     float moyenne;
@@ -216,10 +169,6 @@ void SuppTab(TabEtu *T) {
     }
 }
 
-/*
- * AfchTabUp — print all students in ascending average order.
- * The array is already sorted, so this is a simple O(n) traversal.
- */
 void AfchTabUp(TabEtu *T) {
     printf("\nAffichage des etudiant avec moyenne croissante : \n");
     for(int i = 0; i < T->taille; i++) {
@@ -228,11 +177,7 @@ void AfchTabUp(TabEtu *T) {
     }
 }
 
-/*
- * TopkTab — print the k highest-average students.
- * Reads k interactively, clamps it to the array size, then walks the array
- * backwards (largest averages first). Complexity: O(k).
- */
+/* k best students (array already sorted) */
 void TopkTab(TabEtu *T) {
     int k,ok;
      do {
@@ -249,11 +194,7 @@ void TopkTab(TabEtu *T) {
     }
 }
 
-/*
- * AleaTaB — fill the array with n randomly generated students.
- * Prompts for n, pre-sets capacity/size, and inserts each generated student
- * through InserTab (which keeps the array sorted). Stops early on failure.
- */
+/* fill with n random students */
 void AleaTaB(TabEtu *T) {
     int n;
     printf("Donner le nombre d'etudiant a generer : ");
@@ -275,10 +216,7 @@ void AleaTaB(TabEtu *T) {
     }
 }
 
-/*
- * LibTab — release the array's buffer and reset it to the empty state.
- * Safe to call on an already-empty array (free(NULL) is a no-op).
- */
+/* free the buffer and reset to empty */
 void LibTab(TabEtu *T) {
     free(T->E);
     T->E = NULL;

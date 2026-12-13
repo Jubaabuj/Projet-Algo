@@ -1,10 +1,4 @@
-/*
- * etudiant.c — Student model helpers: average computation, display,
- * interactive sex input, and random student generation.
- *
- * This module knows nothing about the containers (list, array, BST). It only
- * operates on a single `etudiant` value.
- */
+/* etudiant.c — student helpers: average, display, random generation. */
 
 #include<stdio.h>
 #include<string.h>
@@ -14,16 +8,7 @@
 
 #include"etudiant.h"
 
-
-/*
- * moyenne_etudiant — general average of a student, rounded to two decimals.
- *
- * Parameters: e — student to evaluate.
- * Returns: sum of the 5 grades divided by 5, rounded with lroundf to two
- *          decimal places (e.g. 12.345 -> 12.35).
- * Note: this rounded value is THE comparison key used everywhere (sorting,
- *       searching, deletion, BST ordering).
- */
+/* average of the 5 grades, rounded to 2 decimals — the key used everywhere */
 float moyenne_etudiant(etudiant * e){
     float S=0;
     for(int i=0;i<5; i++){
@@ -33,13 +18,6 @@ float moyenne_etudiant(etudiant * e){
     return lroundf(m * 100) / 100.0;
 }
 
-/*
- * afficher_etudiant — print the full student record to stdout.
- *
- * Parameters: e — student to display (must not be NULL).
- * Prints name, first name, age, sex (as Homme/Femme), and the rounded
- * average on separate lines. Used by the menu's search-by-average option.
- */
 void afficher_etudiant(etudiant *e){
     printf("nom de l'etudiant : %s \n", e->nom);
     printf("prenom de l'etudiant : %s \n", e->prenom);
@@ -53,13 +31,7 @@ void afficher_etudiant(etudiant *e){
     printf("moyenne de l'etudiant : %.2f \n", moyenne_etudiant(e));
 }
 
-/*
- * saisir_sexe — interactively read a sex from stdin.
- *
- * Returns: M for 'M', F for 'F'. Recursively re-prompts until a valid
- *          character is entered. (Legacy helper used by interactive input
- *          routines in tableau.c.)
- */
+/* re-prompts until M or F */
 Sexe saisir_sexe(){
     char c;
     printf("\n sexe de l'etudiant (M/F) :");
@@ -73,14 +45,7 @@ Sexe saisir_sexe(){
     return saisir_sexe();
 }
 
-/*
- * generernom — fill a buffer with a random uppercase string.
- *
- * Parameters: mot — destination buffer, which must be large enough
- *             (50 bytes in this project: length is random in [10, 49]
- *             plus the terminating '\0').
- * Used to build random last/first names for generated students.
- */
+/* random uppercase name, length 10-49 */
 void generernom(char mot[]) {
     int taille =rand()%40 + 10;
     for (int i=0; i<taille; i++) {
@@ -89,15 +54,7 @@ void generernom(char mot[]) {
     mot[taille] = '\0';
 }
 
-/*
- * generer_etudiant — create one random student on the heap.
- *
- * Returns: malloc'd etudiant with random names, age in [18, 37], random sex,
- *          and 5 grades in [0, 20] (quarter-point steps). NULL on allocation
- *          failure.
- * Ownership: the CALLER owns the result and must free() it (or hand it to a
- *          container that takes ownership, such as the linked list).
- */
+/* random student on the heap; caller frees */
 etudiant * generer_etudiant(){
     etudiant *e= malloc(sizeof(etudiant));
     if(e==NULL){

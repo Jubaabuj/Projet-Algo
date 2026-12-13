@@ -1,57 +1,24 @@
-/*
- * liste.h — Unsorted singly linked list of students.
- *
- * Ownership: every node owns its `e` pointer. Students are heap-allocated
- * and are freed together with their node (supprimer_etudiant, detruire_liste).
- * Note for includers: this header relies on `etudiant` (etudiant.h) and
- * `bool` (stdbool.h) being defined before inclusion.
- */
+/* liste.h — unsorted singly linked list; nodes own their student pointer.
+ * Requires etudiant.h and stdbool.h to be included first. */
 
 #ifndef LISTE_H
 #define LISTE_H
 
-/*
- * One list node.
- *   e       — owned student pointer.
- *   suivant — next node, or NULL at the tail.
- */
 typedef struct liste{
-    etudiant *e;
+    etudiant *e;            /* owned student */
     struct liste * suivant;
 } liste;
 
-/* Allocate a node wrapping e (ownership transferred). O(1). */
-liste * creeNoeud(etudiant *e);
-
-/* Append e at the tail of the list. O(n). */
-liste * ajouter_liste(liste * l, etudiant *e);
-
-/* True if a student with average val exists. O(n). */
-bool etudiant_existe_l(liste * l, float val);
-
-/* Count students with exactly average val. O(n). */
-int nombre_moyenne(liste * l, float val);
-
-/* Delete the first student with average val (frees node and student). O(n). */
-liste * supprimer_etudiant(liste *l, float val);
-
-/* Bubble sort ascending by average. O(n^2). */
-void trier_liste(liste *l);
-
-/* Sort ascending and print every student. */
+liste * creeNoeud(etudiant *e);                  /* O(1) */
+liste * ajouter_liste(liste * l, etudiant *e);   /* tail append, O(n) */
+bool etudiant_existe_l(liste * l, float val);    /* O(n) */
+int nombre_moyenne(liste * l, float val);        /* O(n) */
+liste * supprimer_etudiant(liste *l, float val); /* first match, O(n) */
+void trier_liste(liste *l);                      /* ascending, O(n^2) */
 void afficher_liste_trie(liste *l);
-
-/* Bubble sort descending by average. O(n^2). */
-void trier_liste_decroissant(liste *l);
-
-/* Print the k highest-average students. */
+void trier_liste_decroissant(liste *l);          /* descending, O(n^2) */
 void afficher_k_meilleur_etudiant(liste *l, int k);
-
-/* Free all nodes and their students, setting the head to NULL. */
-void detruire_liste(liste **l);
-
-/* Append n randomly generated students. */
+void detruire_liste(liste **l);                  /* frees nodes + students */
 liste *generer_liste_etudiant(liste *l, int n);
-
 
 #endif

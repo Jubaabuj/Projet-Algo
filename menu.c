@@ -1,19 +1,4 @@
-/*
- * menu.c — Minimal classic console menu.
- *
- * The user first picks a data structure (list, sorted array, or BST), then a
- * small per-structure submenu offers: add a random student, list students,
- * search by average (printing full details), delete by average, or go back.
- * The main menu also offers the benchmark ("Comparer les approches").
- *
- * All data access goes through the annuaire API; this file only handles
- * console input/output. There is exactly one shared Annuaire instance.
- *
- * Presentation is deliberately portable: colors are used only when the
- * terminal supports ANSI escapes, borders are plain ASCII, and Windows
- * consoles are configured for UTF-8 and virtual-terminal processing when
- * available. Output redirected to a file or pipe contains no escape codes.
- */
+/* menu.c — console menu: display, input, and dispatch to the structures. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,14 +21,14 @@
 
 #define LIGNE 64
 #define LARGEUR_BLOC 62
-#define PAUSE_SECONDES 2   /* How long results stay visible before auto-clear. */
+#define PAUSE_SECONDES 2   /* auto-clear delay */
 
-static Annuaire ann;   /* Shared container: one list, one array, one BST. */
+static Annuaire ann;   /* one list, one array, one BST */
 
-/* True only for an interactive terminal, never for a redirected output. */
+/* true only for an interactive terminal */
 static int interactif;
 
-/* Color/style strings. They stay empty on unsupported terminals. */
+/* style strings, empty when unsupported */
 static const char *C_RESET = "";
 static const char *C_GRAS = "";
 static const char *C_FAIBLE = "";
@@ -52,11 +37,7 @@ static const char *C_JAUNE = "";
 static const char *C_VERT = "";
 static const char *C_ROUGE = "";
 
-/*
- * activer_couleurs — enable ANSI styles for this run.
- * Called only after terminal support has been established. The NO_COLOR
- * environment variable always disables styling.
- */
+/* enable ANSI styles unless NO_COLOR is set */
 static void activer_couleurs(void) {
     if (getenv("NO_COLOR") != NULL) return;
     C_RESET = "\033[0m";
@@ -68,15 +49,7 @@ static void activer_couleurs(void) {
     C_ROUGE = "\033[31m";
 }
 
-/*
- * configurer_terminal — detect terminal capabilities once at startup.
- *
- * On Windows, GetConsoleMode identifies a real console and
- * ENABLE_VIRTUAL_TERMINAL_PROCESSING enables ANSI support on recent
- * versions (including Windows Terminal). Older consoles simply get no color.
- * SetConsoleOutputCP(CP_UTF8) makes accented text display correctly.
- * On POSIX, ANSI is enabled for a TTY unless TERM=dumb.
- */
+/* detect terminal capabilities, enable ANSI + UTF-8 when possible */
 static void configurer_terminal(void) {
 #ifdef _WIN32
     HANDLE sortie = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -98,11 +71,7 @@ static void configurer_terminal(void) {
 #endif
 }
 
-/*
- * clear_screen — clear the terminal and move the cursor to the top-left.
- * Uses cls on Windows and ANSI elsewhere. Does nothing when output is
- * redirected, so scripted runs stay readable.
- */
+/* clear the terminal; no-op when output is redirected */
 void clear_screen(void) {
     if (!interactif) return;
 #ifdef _WIN32
@@ -112,11 +81,7 @@ void clear_screen(void) {
 #endif
 }
 
-/*
- * largeur_affichee — number of terminal columns used by a UTF-8 string.
- * Counts code points by skipping UTF-8 continuation bytes, which keeps box
- * borders aligned even with accented French text.
- */
+/* display width of a UTF-8 string (code point count) */
 static int largeur_affichee(const char *s) {
     int n = 0;
     for (; *s != '\0'; s++)
@@ -124,7 +89,6 @@ static int largeur_affichee(const char *s) {
     return n;
 }
 
-/* ligne_bloc — print one horizontal border in the accent color. */
 static void ligne_bloc(void) {
     int i;
     printf("%s+", C_CYAN);
@@ -132,11 +96,7 @@ static void ligne_bloc(void) {
     printf("+%s\n", C_RESET);
 }
 
-/*
- * titre_bloc — print a short title inside an ASCII frame.
- * ASCII borders (+, -, |) are used for compatibility with every terminal;
- * only the color is optional. The title itself is bold.
- */
+/* title inside an ASCII frame */
 static void titre_bloc(const char *texte) {
     int i;
     int n = largeur_affichee(texte);
@@ -148,19 +108,10 @@ static void titre_bloc(const char *texte) {
     ligne_bloc();
 }
 
-/* erreur / succes — consistently colored one-line status messages. */
 static void erreur(const char *msg) { printf("%s%s%s\n", C_ROUGE, msg, C_RESET); }
 static void succes(const char *msg) { printf("%s%s%s\n", C_VERT, msg, C_RESET); }
 
-/*
- * lire — read one line of user input into buf.
- *
- * Parameters: invite — prompt printed first (no newline); buf — destination;
- *             n — buffer size in bytes.
- * Effects: strips the trailing newline/carriage return and flushes stdout so
- *          the prompt appears immediately on every terminal. On EOF the
- *          buffer is set to an empty string instead of looping forever.
- */
+/* read one line; strips the newline, empty on EOF */
 static void lire(const char *invite, char *buf, int n) {
     printf("%s%s%s", C_JAUNE, invite, C_RESET);
     fflush(stdout);
@@ -168,36 +119,21 @@ static void lire(const char *invite, char *buf, int n) {
     else buf[strcspn(buf, "\r\n")] = '\0';
 }
 
-/*
- * lire_entier — prompt for an integer and return it.
- * Invalid or empty input converts to 0 via atoi, which callers treat as an
- * invalid menu choice or an out-of-range value.
- */
+/* prompt for an integer (0 if invalid) */
 static int lire_entier(const char *invite) {
     char buf[LIGNE];
     lire(invite, buf, sizeof buf);
     return atoi(buf);
 }
 
-/*
- * lire_moyenne — prompt for an average and return it as a float.
- * Used for both search and deletion by average.
- */
+/* prompt for a float (0 if invalid) */
 static float lire_moyenne(const char *invite) {
     char buf[LIGNE];
     lire(invite, buf, sizeof buf);
     return (float)atof(buf);
 }
 
-/*
- * pause_console — brief timed pause so results stay on screen.
- *
- * Needed because each menu redraw starts with clear_screen(): without this
- * pause, the output of an action (e.g. the student list) would disappear
- * immediately. The pause is automatic: it waits PAUSE_SECONDES seconds and
- * returns, so the screen clears by itself without pressing Enter. Skipped
- * when output is redirected so scripts never block.
- */
+/* automatic 2 s pause so results stay visible (skipped if redirected) */
 static void pause_console(void) {
     if (!interactif) return;
     fflush(stdout);
@@ -208,25 +144,13 @@ static void pause_console(void) {
 #endif
 }
 
-/*
- * pause_entree — wait for Enter so displayed info stays on screen.
- *
- * Used after actions that print substantial information (student list,
- * search result, complexity tables): the user needs time to read them, so
- * the next clear_screen() only happens once Enter is pressed. Skipped when
- * output is redirected so scripts never block.
- */
+/* wait for Enter; used after screens with info to read */
 static void pause_entree(void) {
     char buf[LIGNE];
     if (!interactif) return;
     lire("\nAppuyez sur Entrée pour continuer...", buf, sizeof buf);
 }
 
-/*
- * ajouter — generate one random student and insert it into structure s.
- * Prints the inserted student's average. The temporary heap student is
- * copied by ann_ajoute and then freed here.
- */
 static void ajouter(Structure s) {
     etudiant *e = generer_etudiant();
     if (e == NULL) { erreur("Allocation impossible."); return; }
@@ -236,13 +160,7 @@ static void ajouter(Structure s) {
     free(e);
 }
 
-/*
- * afficher — print every student of structure s, sorted by average.
- *
- * Parameters: s — structure to display.
- * Implementation: allocates a flat buffer sized to the structure, fills it
- * via ann_liste (which also sorts), prints one line per student, frees it.
- */
+/* print every student sorted by average */
 static void afficher(Structure s) {
     int n = ann_nombre(&ann, s), i;
     etudiant *buf;
@@ -259,14 +177,7 @@ static void afficher(Structure s) {
     free(buf);
 }
 
-/*
- * espace — submenu loop for one structure.
- *
- * Parameters: s — the structure the user selected.
- * Options: 1 add random student, 2 list students, 3 search by average,
- *          4 delete by average, 5 return to the main menu.
- * Search prints the full student record via afficher_etudiant on success.
- */
+/* submenu loop for one structure */
 static void espace(Structure s) {
     int choix;
 
@@ -296,19 +207,13 @@ static void espace(Structure s) {
                 succes("Supprimé.");
             } else erreur("Introuvable.");
         } else if (choix != 5) erreur("Choix invalide.");
-        /* Displayed info waits for Enter; quick confirmations auto-clear. */
+        /* info screens wait for Enter, quick ones auto-clear */
         if (choix == 2 || choix == 3) pause_entree();
         else if (choix != 5) pause_console();
     } while (choix != 5 && !feof(stdin));
 }
 
-/*
- * afficher_complexites — print the theoretical O() table for every operation.
- *
- * Rows cover insertion, search, deletion, sorted traversal, and top-k, for
- * the three structures. `h` is the BST height: O(log n) when balanced,
- * O(n) in the worst case.
- */
+/* theoretical O() table */
 static void afficher_complexites(void) {
     static const char *lignes[5][4] = {
         {"Insertion",     "O(n)",   "O(n)",     "O(h)"},
@@ -330,14 +235,7 @@ static void afficher_complexites(void) {
            C_FAIBLE, C_RESET);
 }
 
-/*
- * mesurer — main-menu option 4: complexity table + benchmark.
- *
- * Effects: prints the theoretical complexities, asks for the maximum dataset
- *          size, validates it against [1, MAX_ETUDIANTS], runs
- *          afficher_graphes, then tells the user which files were written
- *          and how to render the curves with gnuplot.
- */
+/* option 4: complexity table + benchmark, writes mesures.dat/.gp */
 static void mesurer(void) {
     int n;
     clear_screen();
@@ -349,10 +247,7 @@ static void mesurer(void) {
     printf("%sCourbes : gnuplot mesures.gp%s\n", C_FAIBLE, C_RESET);
 }
 
-/*
- * menu — print the main menu and return the chosen number.
- * Options: 1-3 select a structure, 4 compare approaches, 5 quit.
- */
+/* print the main menu, return the choice */
 int menu(void) {
     clear_screen();
     titre_bloc("PROJET-ALGO - Gestionnaire d'annuaire");
@@ -368,14 +263,7 @@ int menu(void) {
     return lire_entier("Votre choix : ");
 }
 
-/*
- * lancer_menu — application main loop.
- *
- * Effects: configures terminal capabilities, seeds the random generator,
- *          initializes the shared Annuaire, and repeats: show menu ->
- *          dispatch to a structure submenu or the benchmark -> until the
- *          user picks 5. Frees all data on exit.
- */
+/* main loop: menu -> action, until quit or EOF */
 void lancer_menu(void) {
     int choix;
 

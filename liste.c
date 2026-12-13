@@ -1,12 +1,4 @@
-/*
- * liste.c — Unsorted singly linked list of students.
- *
- * Ownership model: each node owns its `etudiant *e` pointer. The student is
- * heap-allocated (usually a copy made by the caller) and is freed together
- * with its node, both in supprimer_etudiant and in detruire_liste.
- * Nodes are appended at the tail (O(n)); no ordering is maintained unless a
- * sort function is called explicitly.
- */
+/* liste.c — singly linked list; each node owns its heap-allocated student. */
 
 #include<stdio.h>
 #include<stdlib.h>
@@ -15,15 +7,6 @@
 #include"etudiant.h"
 #include"liste.h"
 
-
-
-/*
- * creeNoeud — allocate a list node wrapping a student pointer.
- *
- * Parameters: e — student to store (ownership is transferred to the node).
- * Returns: new node with suivant = NULL, or NULL on allocation failure.
- * Complexity: O(1).
- */
 liste * creeNoeud(etudiant *e){
     liste * l= malloc(sizeof(liste));
     if(l==NULL){
@@ -33,17 +16,8 @@ liste * creeNoeud(etudiant *e){
     l->e=e;
     return l;
 }
-// O(1)
 
-/*
- * ajouter_liste — append a student at the END of the list.
- *
- * Parameters: l — current head (may be NULL); e — student to append
- *             (ownership moves into the new node).
- * Returns: the head of the list (possibly the new node if it was empty).
- * If node allocation fails, the list is returned unchanged.
- * Complexity: O(1) on an empty list, O(n) otherwise (tail traversal).
- */
+/* tail append: O(n) */
 liste * ajouter_liste(liste * l, etudiant *e){
     liste * new = creeNoeud(e);
     if(new==NULL){
@@ -59,18 +33,8 @@ liste * ajouter_liste(liste * l, etudiant *e){
     tmp->suivant=new;
     return l;
 }
-/* meilleur cas : O(1) : la liste est vide
-   moyens cas : O(n)
-   pire cas : O(n)
-*/
 
-/*
- * etudiant_existe_l — test whether a student with the given average exists.
- *
- * Parameters: l — list head; val — target average.
- * Returns: true on the first match, false otherwise.
- * Complexity: O(1) best case (first node), O(n) average and worst case.
- */
+/* O(n) */
 bool etudiant_existe_l(liste * l, float val){
     if(l== NULL){
         return false;
@@ -83,19 +47,8 @@ bool etudiant_existe_l(liste * l, float val){
     }
     return false;
 }
-/*
-meilleur cas : si l'etudiant est au debut de la liste O(1)
-moyens cas : O(n)
-pire cas : si il parcours toute la liste O(n)
-*/
 
-/*
- * nombre_moyenne — count students having exactly the given average.
- *
- * Parameters: l — list head; val — target average.
- * Returns: number of matches (0 if the list is empty).
- * Complexity: always O(n) because the whole list must be scanned.
- */
+/* O(n) */
 int nombre_moyenne(liste * l, float val){
     if(l== NULL){
         return 0;
@@ -109,22 +62,8 @@ int nombre_moyenne(liste * l, float val){
     }
     return c;
 }
-/*
-meilleur cas : O(n)
-moyens cas : O(n)
-pire cas : O(n)
-*/
 
-/*
- * supprimer_etudiant — remove the FIRST student with the given average.
- *
- * Parameters: l — list head; val — target average.
- * Returns: the (possibly new) head of the list.
- * Effects: frees both the node and its student. If no node matches, the list
- *          is returned untouched.
- * Handles the special case where the head itself matches.
- * Complexity: O(1) best case, O(n) average and worst case.
- */
+/* deletes the first match (node + student): O(n) */
 liste * supprimer_etudiant(liste *l, float val){
     if(l==NULL){
         return NULL;
@@ -149,20 +88,8 @@ liste * supprimer_etudiant(liste *l, float val){
    free(tmp2);
    return l;
 }
-/*
-meilleur cas : si l'etudiant est au debut de la liste O(1)
-moyens cas : O(n)
-pire cas : O(n)
-*/
 
-/*
- * trier_liste — bubble sort the list in ASCENDING average order.
- *
- * Parameters: l — list head (modified in place).
- * Implementation: swaps the `e` pointers of adjacent nodes (not the nodes
- * themselves) until a full pass makes no swap.
- * Complexity: O(n) if already sorted, O(n^2) otherwise.
- */
+/* bubble sort ascending: O(n) if already sorted, O(n^2) worst case */
 void trier_liste(liste *l){
     if(l==NULL || l->suivant==NULL){
         return;
@@ -184,19 +111,8 @@ void trier_liste(liste *l){
         }
     }
 }
-/*
-meilleur cas : liste deja trie O(n)
-moyens cas : O(n²)
-pire cas : liste trie a l'envers O(n²)
-*/
 
-
-/*
- * afficher_liste_trie — sort the list ascending and print every student.
- *
- * Parameters: l — list head. The list is left sorted afterwards.
- * Complexity: dominated by the bubble sort (O(n^2) worst case).
- */
+/* sorts then prints: O(n^2) */
 void afficher_liste_trie(liste *l){
     trier_liste(l);
     while (l!=NULL){
@@ -205,16 +121,8 @@ void afficher_liste_trie(liste *l){
         l=l->suivant;
     }
 }
-/*
-meilleur cas : liste deja trie O(n)
-moyens cas : O(n²)
-pire cas : liste trie a l'envers O(n²)
-*/
 
-/*
- * trier_liste_decroissant — bubble sort the list in DESCENDING average order.
- * Same algorithm as trier_liste with the comparison reversed.
- */
+/* bubble sort descending: O(n^2) worst case */
 void trier_liste_decroissant(liste *l){
     if(l==NULL || l->suivant==NULL){
         return;
@@ -236,19 +144,8 @@ void trier_liste_decroissant(liste *l){
         }
     }
 }
-/*
-meilleur cas : liste deja trie O(n)
-moyens cas : O(n²)
-pire cas : liste trie a l'envers O(n²)
-*/
 
-/*
- * afficher_k_meilleur_etudiant — print the k highest-average students.
- *
- * Parameters: l — list head; k — how many to print (nothing if k <= 0).
- * Implementation: sorts descending, then walks at most k nodes.
- * Complexity: dominated by the sort (O(n^2) worst case).
- */
+/* k best students: O(n^2) */
 void afficher_k_meilleur_etudiant(liste *l, int k){
     if(l==NULL || k<=0){
         return;
@@ -261,19 +158,8 @@ void afficher_k_meilleur_etudiant(liste *l, int k){
        l=l->suivant;
     }
 }
-/*
-meilleur cas : liste deja trie O(n)
-moyens cas : O(n²)
-pire cas : liste trie a l'envers O(n²)
-*/
 
-/*
- * detruire_liste — free the entire list.
- *
- * Parameters: l — address of the head pointer; set to NULL by the end.
- * Effects: frees every node AND every student it owns.
- * Complexity: O(n).
- */
+/* frees all nodes and students: O(n) */
 void detruire_liste(liste **l){
     liste * tmp;
     while(*l!=NULL){
@@ -283,20 +169,8 @@ void detruire_liste(liste **l){
         *l=tmp;
     }
 }
-/*
-meilleur cas : O(n)
-moyens cas : O(n)
-pire cas : O(n)
-*/
 
-/*
- * generer_liste_etudiant — append n randomly generated students to a list.
- *
- * Parameters: l — existing head; n — number of students to add.
- * Returns: the head of the extended list.
- * Note: repeated tail insertion makes this O(n^2) in the worst case; for bulk
- * loading, annuaire.c uses head insertion instead.
- */
+/* n tail appends: O(n^2) worst case */
 liste *generer_liste_etudiant(liste *l, int n){
     while(n>0){
         l=ajouter_liste(l ,generer_etudiant());
@@ -304,10 +178,3 @@ liste *generer_liste_etudiant(liste *l, int n){
     }
     return l;
 }
-/*
-meilleur cas : O(n)
-moyens cas : O(n²)
-pire cas : O(n²)
-*/
-
-

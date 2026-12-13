@@ -21,7 +21,8 @@ typedef struct etudiant{
 float moyenne_etudiant(etudiant *e);   /* average rounded to 2 decimals */
 void trier_etudiants(etudiant *tab, int n);  /* bubble sort, ascending average */
 void afficher_etudiant(etudiant *e);
-Sexe saisir_sexe();                    /* re-prompts until M or F */
+Sexe saisir_sexe(); 
+etudiant * ajouteetudiant();                   /* re-prompts until M or F */
 void generernom(char mot[]);           /* random name, length 10-49 */
 etudiant* generer_etudiant();          /* random student; caller frees */
 

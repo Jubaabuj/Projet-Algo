@@ -51,7 +51,7 @@ void afficher_etudiant(etudiant *e){
 /* re-prompts until M or F */
 Sexe saisir_sexe(){
     char c;
-    printf("\n sexe de l'etudiant (M/F) :");
+    printf("\n sexe  (M/F) :");
     scanf(" %c", &c);
     if(c=='M'){
         return M;
@@ -62,13 +62,38 @@ Sexe saisir_sexe(){
     return saisir_sexe();
 }
 
-/* random uppercase name, length 10-49 */
-void generernom(char mot[]) {
-    int taille =rand()%40 + 10;
-    for (int i=0; i<taille; i++) {
-        mot[i] ='A'+ rand()%26;
+etudiant * ajouteetudiant(){
+    etudiant *e= malloc(sizeof(etudiant));
+    if(e==NULL){
+        return NULL;
     }
-    mot[taille] = '\0';
+    printf("saisir les informations des etudiant \n");
+    printf("nom :");
+    scanf("%s", e->nom);
+    printf("\nprenom :");
+    scanf("%s", e->prenom);
+    printf("\nage :");
+    scanf("%d",&e->age);
+    e->sexe=saisir_sexe();
+    for(int i=0; i<5; i++){
+        printf("\nNote %d :", i+1);
+        scanf("%f", &e->notes[i]);
+    }
+    return e;
+}
+
+/* random uppercase name, length 10-49 */
+void generernom(char *nomfichier, char * resultat){
+    FILE * f = fopen(nomfichier, "r");
+    if(f==NULL){
+        printf("erreur dans l'ouverture du fichier.");
+        return;
+    }
+    int a = rand()%200;
+    for(int i=0; i<=a; i++){
+        fscanf(f,"%s", resultat);  
+    }
+    fclose(f);     
 }
 
 /* random student on the heap; caller frees */
@@ -77,15 +102,16 @@ etudiant * generer_etudiant(){
     if(e==NULL){
         return NULL;
     }
-    generernom(e->nom);
-    generernom(e->prenom);
+    generernom("nom.txt", e->nom);
     e->age =rand()%20 +18;
     int c=rand()%2;
     if(c==0){
        e->sexe=M;
+       generernom("prenomhomme.txt", e->prenom);
     }
     else{
        e->sexe=F;
+       generernom("prenomfemme.txt", e->prenom);
     }
     for(int i=0; i<5; i++){
         int tmp=rand()%81;

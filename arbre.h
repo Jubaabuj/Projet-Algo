@@ -6,7 +6,11 @@
 #include <stdlib.h>
 
 typedef struct NoeudABR {
+<<<<<<< HEAD
     etudiant e;               /* stocke par valeur */
+=======
+    etudiant e;             /* stored by value */
+>>>>>>> e6a8b87b7e47bca7faaf5d4fa8da8e0f5e3ddba9
     struct NoeudABR *gauche;
     struct NoeudABR *droit;
 } NoeudABR;

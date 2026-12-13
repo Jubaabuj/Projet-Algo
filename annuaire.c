@@ -138,3 +138,15 @@ void ann_supprime(Annuaire *an, Structure s, float moy) {
         an->a = supprimer_abr(an->a, moy, &supprime);
     }
 }
+
+void ann_topk(Annuaire *an, Structure s) {
+    int d = 0, f = 0, i, supprime;
+
+    if (s == STR_LISTE) {
+        afficher_k_meilleur_etudiant(an->l);
+    } else if (s == STR_TABLEAU) {
+        TopkTab(&(an->t));
+    } else {
+        topk_abr(an->a);
+    }
+}

@@ -6,6 +6,7 @@
 #include<stdbool.h>
 #include"etudiant.h"
 #include"liste.h"
+#include"tableau.h"
 
 liste * creeNoeud(etudiant *e){
     liste * l= malloc(sizeof(liste));
@@ -146,7 +147,14 @@ void trier_liste_decroissant(liste *l){
 }
 
 /* k best students: O(n^2) */
-void afficher_k_meilleur_etudiant(liste *l, int k){
+void afficher_k_meilleur_etudiant(liste *l){
+     int k,ok;
+     do {
+        printf("Combien de meilleurs etudiants afficher ? : ");
+        ok = scanf("%d", &k) == 1 && k > 0;
+        if (!ok) printf("Nombre invalide !\n");
+        vider();
+    } while (!ok);
     if(l==NULL || k<=0){
         return;
     }

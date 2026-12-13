@@ -16,7 +16,7 @@ typedef struct NoeudABR {
 NoeudABR *inserer_abr(NoeudABR *a, etudiant e);             /* O(h) */
 int  rechercher_abr(NoeudABR *a, float moyenne);            /* 1 if found, O(h) */
 int  compter_abr(NoeudABR *a, float moyenne);               /* O(h + matches) */
-void topk_abr(NoeudABR *a, int k);                          /* k best averages */
+void topk_abr(NoeudABR *a);                          /* k best averages */
 NoeudABR *supprimer_abr(NoeudABR *a, float moyenne, int *supprime); /* first match, O(h) */
 void afficher_croissant_abr(NoeudABR *a);                   /* in-order print */
 int  parcours_croissant_abr(NoeudABR *a, etudiant *tab);    /* in-order copy; tab big enough */

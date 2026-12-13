@@ -1,6 +1,8 @@
 /* arbre.c — BST keyed by average; duplicates always go right. */
 
 #include "arbre.h"
+#include "etudiant.h"
+#include"tableau.h"
 
 
  NoeudABR *nouveau_noeud(etudiant e)
@@ -173,9 +175,15 @@ static void topk_rec(NoeudABR *a, int k, int *compte)
     topk_rec(a->gauche, k, compte);
 }
 
-void topk_abr(NoeudABR *a, int k)
-{
+void topk_abr(NoeudABR *a){
     int compte = 0;
+    int k,ok;
+     do {
+        printf("Combien de meilleurs etudiants afficher ? : ");
+        ok = scanf("%d", &k) == 1 && k > 0;
+        if (!ok) printf("Nombre invalide !\n");
+        vider();
+    } while (!ok);
 
     topk_rec(a, k, &compte);
 }
